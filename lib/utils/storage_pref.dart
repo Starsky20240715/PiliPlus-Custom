@@ -80,6 +80,51 @@ abstract final class Pref {
     GlobalData().blackMids..remove(mid),
   );
 
+  /// 本地不感兴趣的 UP 主名单（mid -> 昵称），与黑名单相互独立
+  static Map<int, String> get notInterestedUps {
+    final raw = _localCache.get(LocalCacheKey.notInterestedUps);
+    if (raw is Map) {
+      final result = <int, String>{};
+      for (final entry in raw.entries) {
+        final key = switch (entry.key) {
+          int v => v,
+          String s => int.tryParse(s),
+          _ => null,
+        };
+        if (key != null) {
+          result[key] = entry.value?.toString() ?? 'UID:$key';
+        }
+      }
+      return result;
+    }
+    return <int, String>{};
+  }
+
+  static void addNotInterestedUp(int mid, String name) {
+    final map = GlobalData().notInterestedUps;
+    map[mid] = name.isNotEmpty ? name : 'UID:$mid';
+    _localCache.put(LocalCacheKey.notInterestedUps, Map<int, String>.from(map));
+  }
+
+  static void removeNotInterestedUp(int mid) {
+    final map = GlobalData().notInterestedUps;
+    if (map.remove(mid) != null) {
+      _localCache.put(
+        LocalCacheKey.notInterestedUps,
+        Map<int, String>.from(map),
+      );
+    }
+  }
+
+  static void clearNotInterestedUps() {
+    GlobalData().notInterestedUps.clear();
+    _localCache.put(LocalCacheKey.notInterestedUps, <int, String>{});
+  }
+
+  /// 首页单次刷新目标视频数量（0 表示不限制，默认 6 刚好铺满一屏）
+  static int get rcmdRefreshCount =>
+      _setting.get(SettingBoxKey.rcmdRefreshCount, defaultValue: 6);
+
   static MemberTabType get memberTab =>
       MemberTabType.values[_setting.get(
         SettingBoxKey.memberTab,

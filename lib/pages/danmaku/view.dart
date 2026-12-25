@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:PiliPlus/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:PiliPlus/pages/danmaku/controller.dart';
@@ -7,6 +8,8 @@ import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:PiliPlus/utils/danmaku_utils.dart';
+import 'package:PiliPlus/utils/ios/pip_helper.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,6 +79,9 @@ class _PlDanmakuState extends State<PlDanmaku> {
     }
     if (widget.cid != oldWidget.cid) {
       _plDanmakuController.reset(widget.cid);
+      if (Platform.isIOS && IOSPipHelper.isActive) {
+        IOSPipHelper.clearDanmaku();
+      }
     }
   }
 
@@ -92,11 +98,16 @@ class _PlDanmakuState extends State<PlDanmaku> {
 
   @pragma('vm:notify-debugger-on-exception')
   void videoPositionListen(Duration position) {
-    if (_controller == null || !playerController.enableShowDanmaku.value) {
+    if (!playerController.enableShowDanmaku.value) {
       return;
     }
 
-    if (!playerController.showDanmaku && !widget.isPipMode) {
+    final bool iosPipDanmaku =
+        Platform.isIOS && IOSPipHelper.isActive && !Pref.pipNoDanmaku;
+    final bool renderToCanvas =
+        _controller != null && (playerController.showDanmaku || widget.isPipMode);
+
+    if (!renderToCanvas && !iosPipDanmaku) {
       return;
     }
 
@@ -116,15 +127,51 @@ class _PlDanmakuState extends State<PlDanmaku> {
     if (currentDanmakuList != null) {
       final blockColorful = DanmakuOptions.blockColorful;
       final danmakuWeight = DanmakuOptions.danmakuWeight;
+      final blockTypes = DanmakuOptions.blockTypes;
+      final bool hideScroll = blockTypes.contains(2);
+      final bool hideBottom = blockTypes.contains(4);
+      final bool hideTop = blockTypes.contains(5);
+      final bool static2Scroll = DanmakuOptions.danmakuStatic2Scroll;
+      final List<Map<String, Object>>? pipBatch = iosPipDanmaku
+          ? <Map<String, Object>>[]
+          : null;
+
       for (DanmakuElem e in currentDanmakuList) {
         if (e.weight < danmakuWeight) continue;
         if (e.mode == 7) {
-          try {
+          if (renderToCanvas) {
+            try {
+              _controller!.addDanmaku(
+                SpecialDanmakuContentItem.fromList(
+                  DmUtils.decimalToColor(e.color),
+                  e.fontsize.toDouble(),
+                  jsonDecode(e.content.replaceAll('\n', '\\n')),
+                  extra: VideoDanmaku(
+                    id: e.id.toInt(),
+                    mid: e.midHash,
+                    like: e.likeCount.toInt(),
+                  ),
+                ),
+              );
+            } catch (_) {}
+          }
+        } else {
+          final color = blockColorful
+              ? Colors.white
+              : DmUtils.decimalToColor(e.color);
+          final dmType = DmUtils.getPosition(e.mode);
+
+          if (renderToCanvas) {
             _controller!.addDanmaku(
-              SpecialDanmakuContentItem.fromList(
-                DmUtils.decimalToColor(e.color),
-                e.fontsize.toDouble(),
-                jsonDecode(e.content.replaceAll('\n', '\\n')),
+              DanmakuContentItem(
+                e.content,
+                color: color,
+                type: dmType,
+                isColorful:
+                    playerController.showVipDanmaku &&
+                    e.colorful == DmColorfulType.VipGradualColor,
+                count: e.count > 1 ? e.count : null,
+                selfSend: e.isSelf,
                 extra: VideoDanmaku(
                   id: e.id.toInt(),
                   mid: e.midHash,
@@ -132,28 +179,35 @@ class _PlDanmakuState extends State<PlDanmaku> {
                 ),
               ),
             );
-          } catch (_) {}
-        } else {
-          _controller!.addDanmaku(
-            DanmakuContentItem(
-              e.content,
-              color: blockColorful
-                  ? Colors.white
-                  : DmUtils.decimalToColor(e.color),
-              type: DmUtils.getPosition(e.mode),
-              isColorful:
-                  playerController.showVipDanmaku &&
-                  e.colorful == DmColorfulType.VipGradualColor,
-              count: e.count > 1 ? e.count : null,
-              selfSend: e.isSelf,
-              extra: VideoDanmaku(
-                id: e.id.toInt(),
-                mid: e.midHash,
-                like: e.likeCount.toInt(),
-              ),
-            ),
-          );
+          }
+
+          if (pipBatch != null && e.content.isNotEmpty) {
+            final int nativeMode;
+            if (dmType == DanmakuItemType.top) {
+              if (hideTop) continue;
+              nativeMode = static2Scroll ? 0 : 1;
+            } else if (dmType == DanmakuItemType.bottom) {
+              if (hideBottom) continue;
+              nativeMode = static2Scroll ? 0 : 2;
+            } else {
+              if (hideScroll) continue;
+              nativeMode = 0;
+            }
+            final String text = e.count > 1
+                ? '${e.content} (${e.count})'
+                : e.content;
+            pipBatch.add({
+              'text': text,
+              'color': color.toARGB32(),
+              'mode': nativeMode,
+              'selfSend': e.isSelf,
+            });
+          }
         }
+      }
+
+      if (pipBatch != null && pipBatch.isNotEmpty) {
+        IOSPipHelper.addDanmakuBatch(pipBatch);
       }
     }
   }

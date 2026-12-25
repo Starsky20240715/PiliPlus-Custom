@@ -32,6 +32,9 @@ abstract final class IOSPipHelper {
       case 'onStateChanged':
         final args = call.arguments as Map;
         isActive = args['active'] as bool;
+        if (isActive) {
+          PlPlayerController.instance?.syncIOSPipState();
+        }
         final isResumed =
             WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
         if (args['error'] != null && isResumed) {
@@ -83,6 +86,38 @@ abstract final class IOSPipHelper {
 
   static void update(Map<String, Object> state) {
     _channel.invokeMethod('update', state);
+  }
+
+  /// 推送单条弹幕至 iOS 原生画中画渲染层（适用于直播实时弹幕）
+  static void addDanmaku({
+    required String text,
+    required int color,
+    required int mode,
+    bool selfSend = false,
+  }) {
+    if (!isActive || text.isEmpty) return;
+    _channel.invokeMethod('addDanmaku', {
+      'items': [
+        {
+          'text': text,
+          'color': color,
+          'mode': mode,
+          'selfSend': selfSend,
+        },
+      ],
+    });
+  }
+
+  /// 批量推送弹幕至 iOS 原生画中画渲染层（适用于点播时间轴弹幕）
+  static void addDanmakuBatch(List<Map<String, Object>> items) {
+    if (!isActive || items.isEmpty) return;
+    _channel.invokeMethod('addDanmaku', {'items': items});
+  }
+
+  /// 清空 iOS 原生画中画中当前正在显示的弹幕（如拖动进度或切 P 时）
+  static void clearDanmaku() {
+    if (!needsUpdate) return;
+    _channel.invokeMethod('clearDanmaku');
   }
 
   static void disableAutoEnter() {

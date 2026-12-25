@@ -107,8 +107,10 @@ abstract final class VideoHttp {
 
   static bool _filterWebRcmd(dynamic i) {
     if (i['goto'] != 'av') return true;
-    if (i['owner'] != null &&
-        GlobalData().blackMids.contains(i['owner']['mid'])) {
+    final mid = i['owner']?['mid'];
+    if (mid != null &&
+        (GlobalData().blackMids.contains(mid) ||
+            GlobalData().isNotInterestedUp(mid))) {
       return true;
     }
     return false;
@@ -121,8 +123,10 @@ abstract final class VideoHttp {
         i['can_play'] != 1) {
       return true;
     }
-    if (i['args'] != null &&
-        GlobalData().blackMids.contains(i['args']['up_id'])) {
+    final upId = i['args']?['up_id'];
+    if (upId != null &&
+        (GlobalData().blackMids.contains(upId) ||
+            GlobalData().isNotInterestedUp(upId))) {
       return true;
     }
     if (enableFilter &&
@@ -202,7 +206,12 @@ abstract final class VideoHttp {
   }
 
   static bool _filterHotAndRank(dynamic i) {
-    if (GlobalData().blackMids.contains(i['owner']['mid'])) return false;
+    final mid = i['owner']?['mid'];
+    if (mid != null &&
+        (GlobalData().blackMids.contains(mid) ||
+            GlobalData().isNotInterestedUp(mid))) {
+      return false;
+    }
     if (RecommendFilter.filterTitle(i['title'])) return false;
     if (RecommendFilter.filterLikeRatio(i['stat']['like'], i['stat']['view'])) {
       return false;
@@ -411,6 +420,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       final items = (res.data['data'] as List?)
           ?.whereNotBlocked((e) => e['owner']?['mid'])
+          .where((e) => !GlobalData().isNotInterestedUp(e['owner']?['mid']))
           .map((i) => HotVideoItemModel.fromJson(i));
       final list = RecommendFilter.applyFilterToRelatedVideos
           ? items?.where((i) => !RecommendFilter.filterAll(i)).toList()

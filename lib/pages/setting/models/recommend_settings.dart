@@ -3,14 +3,16 @@ import 'package:PiliPlus/models/common/rcmd_source.dart';
 import 'package:PiliPlus/pages/rcmd/controller.dart';
 import 'package:PiliPlus/pages/setting/models/model.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
+import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/recommend_filter.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
+import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get recommendSettings => [
   NormalModel(
@@ -18,6 +20,26 @@ List<SettingsModel> get recommendSettings => [
     getSubtitle: () => Pref.rcmdSource.label,
     leading: const Icon(Icons.swap_horiz_outlined),
     onTap: _showRcmdSourceDialog,
+  ),
+  NormalModel(
+    title: '单次刷新视频数量',
+    getSubtitle: () {
+      final count = Pref.rcmdRefreshCount;
+      return count <= 0 ? '默认（按接口原始返回）' : '每次刷新 $count 个视频（不足自动补拉）';
+    },
+    leading: const Icon(Icons.view_module_outlined),
+    onTap: _showRcmdRefreshCountDialog,
+  ),
+  NormalModel(
+    title: '不感兴趣的 UP 主',
+    getSubtitle: () {
+      final count = GlobalData().notInterestedUps.length;
+      return count == 0
+          ? '暂无（不拉黑账号，仅屏蔽首页推荐、热门与相关视频）'
+          : '已屏蔽 $count 位 UP 主（不拉黑账号，点击管理或恢复）';
+    },
+    leading: const Icon(Icons.thumb_down_off_alt_outlined),
+    onTap: _showNotInterestedUpsDialog,
   ),
   SwitchModel(
     title: '保留首页推荐刷新',
@@ -153,4 +175,176 @@ void _switchRcmdSource(RcmdSource value, VoidCallback setState) {
     if (kDebugMode) debugPrint('$e');
   }
   SmartDialog.showToast('已切换为${value.label}');
+}
+
+Future<void> _showRcmdRefreshCountDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  final current = Pref.rcmdRefreshCount;
+  final presetValues = <int>[0, 4, 6, 8, 10, 12];
+  if (!presetValues.contains(current)) {
+    presetValues.add(current);
+    presetValues.sort();
+  }
+  var result = await showDialog<int>(
+    context: context,
+    builder: (context) => SelectDialog<int>(
+      title: '单次刷新视频数量',
+      value: current,
+      values: [
+        for (final v in presetValues)
+          (v, v == 0 ? '默认（按接口原始返回）' : '$v 个'),
+        (-1, '自定义'),
+      ],
+    ),
+  );
+  if (result == null) return;
+  if (result == -1 && context.mounted) {
+    String valueStr = current > 0 ? current.toString() : '6';
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('自定义单次刷新数量'),
+        content: TextFormField(
+          autofocus: true,
+          initialValue: valueStr,
+          onChanged: (v) => valueStr = v,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(
+            hintText: '输入 0 表示不限制，建议 4~20',
+            suffixText: '个',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: Get.back,
+            child: Text(
+              '取消',
+              style: TextStyle(color: ColorScheme.of(context).outline),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              final parsed = int.tryParse(valueStr.trim());
+              if (parsed == null || parsed > 50) {
+                SmartDialog.showToast('请输入 0 ~ 50 之间的整数');
+                return;
+              }
+              result = parsed;
+              Get.back();
+            },
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+  }
+  if (result != null && result != -1) {
+    await GStorage.setting.put(SettingBoxKey.rcmdRefreshCount, result);
+    setState();
+    try {
+      Get.find<RcmdController>().refreshCount = result!;
+    } catch (e) {
+      if (kDebugMode) debugPrint('$e');
+    }
+    SmartDialog.showToast(
+      result == 0 ? '已恢复默认刷新数量' : '已设为每次刷新 $result 个视频',
+    );
+  }
+}
+
+Future<void> _showNotInterestedUpsDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (context, setDialogState) {
+          final entries = GlobalData().notInterestedUps.entries.toList();
+          final colorScheme = ColorScheme.of(context);
+          return AlertDialog(
+            title: Text('不感兴趣的 UP 主（${entries.length}）'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: entries.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        '暂无已屏蔽的 UP 主\n在首页或热门点击视频右下角菜单 → 不感兴趣 → 不再推荐此UP即可添加',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colorScheme.outline,
+                        ),
+                      ),
+                    )
+                  : ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 360),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: entries.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final entry = entries[index];
+                          return ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              entry.value,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              'UID: ${entry.key}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colorScheme.outline,
+                              ),
+                            ),
+                            onTap: () {
+                              Get.back();
+                              Get.toNamed('/member?mid=${entry.key}');
+                            },
+                            trailing: TextButton(
+                              onPressed: () {
+                                Pref.removeNotInterestedUp(entry.key);
+                                setDialogState(() {});
+                                setState();
+                                SmartDialog.showToast('已恢复推荐「${entry.value}」');
+                              },
+                              child: const Text('恢复'),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+            actions: [
+              if (entries.isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    Pref.clearNotInterestedUps();
+                    setDialogState(() {});
+                    setState();
+                    SmartDialog.showToast('已清空不感兴趣名单');
+                  },
+                  child: Text(
+                    '全部清空',
+                    style: TextStyle(color: colorScheme.error),
+                  ),
+                ),
+              TextButton(
+                onPressed: Get.back,
+                child: const Text('关闭'),
+              ),
+            ],
+          );
+        },
+      );
+    },
+  );
 }

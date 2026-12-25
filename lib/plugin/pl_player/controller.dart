@@ -393,6 +393,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   Map<String, Object> _iosPipState(PlayerState state, [Duration? position]) {
+    final bool dmEnabled =
+        !Pref.pipNoDanmaku && enableShowDanmakuAdaptive.value;
     return {
       'isPlaying': playerStatus.isPlaying,
       'isBuffering': isBuffering.value,
@@ -400,6 +402,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       'position': (position ?? state.position).inMilliseconds,
       'duration': durationInMilliseconds,
       'speed': state.rate,
+      'danmakuEnabled': dmEnabled,
+      'danmakuOpacity': danmakuOpacity.value,
+      'danmakuArea': DanmakuOptions.danmakuShowArea,
+      'danmakuFontScale': DanmakuOptions.danmakuFontScale,
+      'danmakuDuration': DanmakuOptions.danmakuDuration,
+      'danmakuStaticDuration': DanmakuOptions.danmakuStaticDuration,
+      'danmakuStrokeWidth': DanmakuOptions.danmakuStrokeWidth,
     };
   }
 
@@ -410,6 +419,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       }
     }
   }
+
+  /// 供 iOS 画中画刚激活时同步最新播放与弹幕配置
+  void syncIOSPipState() => _updateIOSPip();
 
   // 弹幕相关配置
   late final enableTapDm = PlatformUtils.isMobile && Pref.enableTapDm;
@@ -1192,6 +1204,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _heartDuration = position.inSeconds;
 
     danmakuController?.clear();
+    if (Platform.isIOS && IOSPipHelper.isActive) {
+      IOSPipHelper.clearDanmaku();
+    }
     try {
       await _videoPlayerController?.seek(position);
       _updateIOSPip(position);

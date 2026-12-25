@@ -70,7 +70,7 @@ abstract final class VideoUtils {
             return url;
           }
           return uri
-              .replace(host: defaultCDNService.host, port: 443)
+              .replace(scheme: 'https', host: defaultCDNService.host, port: 443)
               .toString();
         }
       }
@@ -111,7 +111,10 @@ abstract final class VideoUtils {
                 ).toString()
         : Uri.parse(mcdnUpgcxcode)
               .replace(
-                host: defaultCDNService.host ?? CDNService.ali.host,
+                scheme: 'https',
+                host: (isAudio && disableAudioCDN)
+                    ? CDNService.ali.host
+                    : (defaultCDNService.host ?? CDNService.ali.host),
                 port: 443,
               )
               .toString();

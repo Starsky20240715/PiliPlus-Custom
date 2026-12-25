@@ -100,25 +100,33 @@ class VideoPopupMenu extends StatelessWidget {
                     '不感兴趣',
                     const Icon(MdiIcons.thumbDownOutline, size: 16),
                     () {
-                      final rcmd = Accounts.get(.recommend);
-                      if (rcmd.accessKey == null || rcmd.accessKey == "") {
-                        SmartDialog.showToast(
-                          rcmd.isLogin ? '请退出账号后重新登录' : '账号未登录',
-                        );
-                        return;
+                      final int? upMid = videoItem.owner.mid;
+                      final String upName =
+                          videoItem.owner.name?.isNotEmpty == true
+                          ? videoItem.owner.name!
+                          : (upMid != null ? 'UID:$upMid' : '此UP主');
+
+                      void blockUpLocally() {
+                        Get.back();
+                        if (upMid == null) {
+                          SmartDialog.showToast('未能获取UP主信息');
+                          return;
+                        }
+                        Pref.addNotInterestedUp(upMid, upName);
+                        SmartDialog.showToast('已不再推荐「$upName」（可在推荐设置中恢复）');
+                        onRemove?.call();
                       }
-                      if (videoItem case final RcmdVideoItemAppModel item) {
-                        ThreePoint? tp = item.threePoint;
-                        if (tp == null) {
-                          SmartDialog.showToast("未能获取threePoint");
-                          return;
-                        }
-                        if (tp.dislikeReasons == null && tp.feedbacks == null) {
-                          SmartDialog.showToast(
-                            "未能获取dislikeReasons或feedbacks",
-                          );
-                          return;
-                        }
+
+                      final rcmd = Accounts.get(.recommend);
+                      final bool hasRcmdKey =
+                          rcmd.accessKey != null && rcmd.accessKey!.isNotEmpty;
+
+                      if (videoItem case final RcmdVideoItemAppModel item
+                          when hasRcmdKey &&
+                              item.threePoint != null &&
+                              (item.threePoint!.dislikeReasons != null ||
+                                  item.threePoint!.feedbacks != null)) {
+                        final ThreePoint tp = item.threePoint!;
                         Widget actionButton(Reason? r, Reason? f) {
                           return SearchText(
                             text: r?.name ?? f?.name ?? '未知',
@@ -156,9 +164,16 @@ class VideoPopupMenu extends StatelessWidget {
                                   Wrap(
                                     spacing: 8.0,
                                     runSpacing: 8.0,
-                                    children: tp.dislikeReasons!
-                                        .map((item) => actionButton(item, null))
-                                        .toList(),
+                                    children: [
+                                      ...tp.dislikeReasons!.map(
+                                        (item) => actionButton(item, null),
+                                      ),
+                                      if (upMid != null)
+                                        SearchText(
+                                          text: '本地屏蔽此UP：$upName',
+                                          onTap: (_) => blockUpLocally(),
+                                        ),
+                                    ],
                                   ),
                                 ],
                                 if (tp.feedbacks != null) ...[
@@ -204,59 +219,99 @@ class VideoPopupMenu extends StatelessWidget {
                       } else {
                         showDialog(
                           context: context,
-                          builder: (context) => SimpleDialog(
-                            contentPadding: const .all(24),
-                            children: [
-                              const Center(child: Text("web端暂不支持精细选择")),
-                              const SizedBox(height: 5),
-                              Wrap(
-                                spacing: 5.0,
-                                runSpacing: 2.0,
-                                alignment: .center,
-                                children: [
-                                  FilledButton.tonal(
-                                    onPressed: () async {
-                                      Get.back();
-                                      SmartDialog.showLoading(msg: '正在提交');
-                                      final res = await VideoHttp.dislikeVideo(
-                                        bvid: videoItem.bvid!,
-                                        type: true,
-                                      );
-                                      SmartDialog.dismiss();
-                                      if (res.isSuccess) {
-                                        SmartDialog.showToast('点踩成功');
-                                        onRemove?.call();
-                                      } else {
-                                        res.toast();
-                                      }
-                                    },
-                                    style: FilledButton.styleFrom(
-                                      visualDensity: .compact,
+                          builder: (context) {
+                            final colorScheme = ColorScheme.of(context);
+                            return SimpleDialog(
+                              contentPadding: const .fromLTRB(24, 16, 24, 20),
+                              children: [
+                                const Text('我不想看'),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8.0,
+                                  runSpacing: 8.0,
+                                  children: [
+                                    if (upMid != null)
+                                      SearchText(
+                                        text: '不再推荐此UP：$upName',
+                                        onTap: (_) => blockUpLocally(),
+                                      ),
+                                    if (videoItem.bvid?.isNotEmpty == true)
+                                      SearchText(
+                                        text: '点踩此视频',
+                                        onTap: (_) async {
+                                          if (!hasRcmdKey) {
+                                            SmartDialog.showToast(
+                                              rcmd.isLogin
+                                                  ? '请退出账号后重新登录'
+                                                  : '账号未登录',
+                                            );
+                                            return;
+                                          }
+                                          Get.back();
+                                          SmartDialog.showLoading(msg: '正在提交');
+                                          final res =
+                                              await VideoHttp.dislikeVideo(
+                                                bvid: videoItem.bvid!,
+                                                type: true,
+                                              );
+                                          SmartDialog.dismiss();
+                                          if (res.isSuccess) {
+                                            SmartDialog.showToast('点踩成功');
+                                            onRemove?.call();
+                                          } else {
+                                            res.toast();
+                                          }
+                                        },
+                                      ),
+                                  ],
+                                ),
+                                if (upMid != null) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '「不再推荐此UP」不拉黑账号，仅在首页推荐、热门与相关视频中屏蔽该UP',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: colorScheme.outline,
                                     ),
-                                    child: const Text("点踩"),
-                                  ),
-                                  FilledButton.tonal(
-                                    onPressed: () async {
-                                      Get.back();
-                                      SmartDialog.showLoading(msg: '正在提交');
-                                      final res = await VideoHttp.dislikeVideo(
-                                        bvid: videoItem.bvid!,
-                                        type: false,
-                                      );
-                                      SmartDialog.dismiss();
-                                      SmartDialog.showToast(
-                                        res.isSuccess ? '取消踩' : res.toString(),
-                                      );
-                                    },
-                                    style: FilledButton.styleFrom(
-                                      visualDensity: .compact,
-                                    ),
-                                    child: const Text("撤销"),
                                   ),
                                 ],
-                              ),
-                            ],
-                          ),
+                                if (videoItem.bvid?.isNotEmpty == true) ...[
+                                  const Divider(height: 20),
+                                  Center(
+                                    child: FilledButton.tonal(
+                                      onPressed: () async {
+                                        if (!hasRcmdKey) {
+                                          SmartDialog.showToast(
+                                            rcmd.isLogin
+                                                ? '请退出账号后重新登录'
+                                                : '账号未登录',
+                                          );
+                                          return;
+                                        }
+                                        Get.back();
+                                        SmartDialog.showLoading(msg: '正在提交');
+                                        final res =
+                                            await VideoHttp.dislikeVideo(
+                                              bvid: videoItem.bvid!,
+                                              type: false,
+                                            );
+                                        SmartDialog.dismiss();
+                                        SmartDialog.showToast(
+                                          res.isSuccess
+                                              ? '取消踩'
+                                              : res.toString(),
+                                        );
+                                      },
+                                      style: FilledButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      child: const Text('撤销点踩'),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
                         );
                       }
                     },

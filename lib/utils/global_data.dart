@@ -13,6 +13,19 @@ class GlobalData {
 
   Set<int> blackMids = Pref.blackMids;
 
+  /// 本地标记为「不感兴趣」的 UP 主（不拉黑账号，仅屏蔽首页推荐、热门与相关视频）
+  Map<int, String> notInterestedUps = Pref.notInterestedUps;
+
+  bool isNotInterestedUp(Object? mid) {
+    if (notInterestedUps.isEmpty || mid == null) return false;
+    final int? parsedMid = switch (mid) {
+      int v => v,
+      String s => int.tryParse(s),
+      _ => null,
+    };
+    return parsedMid != null && notInterestedUps.containsKey(parsedMid);
+  }
+
   bool dynamicsWaterfallFlow = Pref.dynamicsWaterfallFlow;
 
   bool showMedal = Pref.showMedal;

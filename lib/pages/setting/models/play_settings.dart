@@ -350,8 +350,8 @@ List<SettingsModel> get playSettings => [
             }
           : null,
     ),
-  // PiP on iOS only shows the video frames, without danmaku.
-  if (Platform.isAndroid)
+  if ((Platform.isAndroid && PiliAndroidHelper.isPipAvailable) ||
+      (Platform.isIOS && IOSPipHelper.isAvailable))
     const SwitchModel(
       title: '画中画不加载弹幕',
       subtitle: '当弹幕开关开启时，小窗屏蔽弹幕以获得较好的体验',

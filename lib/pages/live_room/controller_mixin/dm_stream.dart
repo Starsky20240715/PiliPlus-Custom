@@ -63,6 +63,31 @@ mixin _LiveDMStreamMixin
   void addDm(dynamic msg, [DanmakuContentItem<DanmakuExtra>? item]) {
     _trimDm();
 
+    if (item != null &&
+        Platform.isIOS &&
+        IOSPipHelper.isActive &&
+        !Pref.pipNoDanmaku &&
+        plPlayerController.enableShowLiveDanmaku.value) {
+      final blockTypes = DanmakuOptions.blockTypes;
+      final bool static2Scroll = DanmakuOptions.danmakuStatic2Scroll;
+      int? nativeMode;
+      if (item.type == DanmakuItemType.top) {
+        if (!blockTypes.contains(5)) nativeMode = static2Scroll ? 0 : 1;
+      } else if (item.type == DanmakuItemType.bottom) {
+        if (!blockTypes.contains(4)) nativeMode = static2Scroll ? 0 : 2;
+      } else {
+        if (!blockTypes.contains(2)) nativeMode = 0;
+      }
+      if (nativeMode != null && item.text.isNotEmpty) {
+        IOSPipHelper.addDanmaku(
+          text: item.text,
+          color: item.color.toARGB32(),
+          mode: nativeMode,
+          selfSend: item.selfSend,
+        );
+      }
+    }
+
     if (plPlayerController.showDanmaku) {
       if (item != null && plPlayerController.enableShowLiveDanmaku.value) {
         danmakuController?.addDanmaku(item);
