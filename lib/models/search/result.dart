@@ -67,10 +67,14 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
           case 'activity':
             if (item['data'] case List activities when activities.isNotEmpty) {
               for (final e in activities) {
-                if (e['url'] case final String url
-                    when url.startsWith(HttpString.liveUrl)) {
-                  final model = SearchActivity.fromJson(e, url);
-                  (searchActivity ??= <SearchActivity>[]).add(model);
+                if (e['url'] case final String rawUrl when rawUrl.isNotEmpty) {
+                  final url = rawUrl.startsWith('//')
+                      ? 'https:$rawUrl'
+                      : rawUrl;
+                  if (url.startsWith('http://') || url.startsWith('https://')) {
+                    final model = SearchActivity.fromJson(e, url);
+                    (searchActivity ??= <SearchActivity>[]).add(model);
+                  }
                 }
               }
             }

@@ -8,6 +8,7 @@ import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/pages/mine/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
+import 'package:PiliPlus/utils/ios/liquid_glass.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -144,47 +145,57 @@ class _HomePageState extends CommonPageState<HomePage>
 
   Widget searchBar() {
     const borderRadius = BorderRadius.all(Radius.circular(25));
+    final useGlass = IOSLiquidGlassSurface.enabled;
+    final content = Material(
+      borderRadius: borderRadius,
+      color: useGlass
+          ? Colors.transparent
+          : _colorScheme.onSecondaryContainer.withValues(alpha: 0.05),
+      child: InkWell(
+        borderRadius: borderRadius,
+        splashColor: _colorScheme.primaryContainer.withValues(
+          alpha: 0.3,
+        ),
+        onTap: () => Get.toNamed(
+          '/search',
+          parameters: _homeController.enableSearchWord
+              ? {'hintText': _homeController.defaultSearch.value}
+              : null,
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 14),
+            Icon(
+              Icons.search_outlined,
+              color: _colorScheme.onSecondaryContainer,
+              semanticLabel: '搜索',
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Obx(
+                () => Text(
+                  _homeController.defaultSearch.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: _colorScheme.outline),
+                ),
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+        ),
+      ),
+    );
     return Expanded(
       child: SizedBox(
-        height: 44,
-        child: Material(
-          borderRadius: borderRadius,
-          color: _colorScheme.onSecondaryContainer.withValues(alpha: 0.05),
-          child: InkWell(
-            borderRadius: borderRadius,
-            splashColor: _colorScheme.primaryContainer.withValues(
-              alpha: 0.3,
-            ),
-            onTap: () => Get.toNamed(
-              '/search',
-              parameters: _homeController.enableSearchWord
-                  ? {'hintText': _homeController.defaultSearch.value}
-                  : null,
-            ),
-            child: Row(
-              children: [
-                const SizedBox(width: 14),
-                Icon(
-                  Icons.search_outlined,
-                  color: _colorScheme.onSecondaryContainer,
-                  semanticLabel: '搜索',
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Obx(
-                    () => Text(
-                      _homeController.defaultSearch.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: _colorScheme.outline),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 5),
-              ],
-            ),
-          ),
-        ),
+        height: 42,
+        child: useGlass
+            ? IOSLiquidGlassSurface(
+                isCapsule: true,
+                interactive: true,
+                child: content,
+              )
+            : content,
       ),
     );
   }
@@ -194,12 +205,13 @@ Widget userAvatar({
   required ColorScheme colorScheme,
   required MainController mainController,
 }) {
+  final useGlass = IOSLiquidGlassSurface.enabled;
   return Semantics(
     label: "我的",
     child: Obx(
       () {
         if (mainController.accountService.isLogin.value) {
-          return Stack(
+          final avatar = Stack(
             clipBehavior: .none,
             children: [
               NetworkImgLayer(
@@ -244,15 +256,29 @@ Widget userAvatar({
               ),
             ],
           );
+          if (useGlass) {
+            return SizedBox(
+              width: 40,
+              height: 40,
+              child: IOSLiquidGlassSurface(
+                isCapsule: true,
+                interactive: true,
+                child: Center(child: avatar),
+              ),
+            );
+          }
+          return avatar;
         }
-        return SizedBox(
+        final loginBtn = SizedBox(
           width: 38,
           height: 38,
           child: IconButton(
             tooltip: '点击登录',
             style: IconButton.styleFrom(
               padding: .zero,
-              backgroundColor: colorScheme.onInverseSurface,
+              backgroundColor: useGlass
+                  ? Colors.transparent
+                  : colorScheme.onInverseSurface,
             ),
             onPressed: mainController.toMinePage,
             icon: Icon(
@@ -262,18 +288,26 @@ Widget userAvatar({
             ),
           ),
         );
+        return useGlass
+            ? IOSLiquidGlassSurface(
+                isCapsule: true,
+                interactive: true,
+                child: loginBtn,
+              )
+            : loginBtn;
       },
     ),
   );
 }
 
 Widget msgBadge(MainController mainController) {
+  final useGlass = IOSLiquidGlassSurface.enabled;
   return Obx(
     () {
       if (mainController.accountService.isLogin.value) {
         final count = mainController.msgUnReadCount.value;
         final isNumBadge = mainController.msgBadgeMode == .number;
-        return IconButton(
+        final btn = IconButton(
           tooltip: '消息',
           onPressed: () {
             mainController
@@ -291,6 +325,18 @@ Widget msgBadge(MainController mainController) {
             child: const Icon(Icons.notifications_none),
           ),
         );
+        if (useGlass) {
+          return SizedBox(
+            width: 40,
+            height: 40,
+            child: IOSLiquidGlassSurface(
+              isCapsule: true,
+              interactive: true,
+              child: btn,
+            ),
+          );
+        }
+        return btn;
       }
       return const SizedBox.shrink();
     },

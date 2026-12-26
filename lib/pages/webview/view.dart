@@ -62,14 +62,28 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     final parameters = Get.parameters;
     _currentUrl = (widget.url ?? parameters['url']!).http2https;
     _title = _currentUrl.obs;
+    final bool isBiliSpecialH5 =
+        _currentUrl.contains('bilibili.com/blackboard/') ||
+        _currentUrl.contains('bilibili.com/activity/') ||
+        _currentUrl.contains('bilibili.com/h5/') ||
+        _currentUrl.contains('bilibili.com/festival/');
     userAgent = switch (parameters['uaType']) {
       'pc' => BrowserUa.pc,
       'mob' => BrowserUa.mob,
-      _ => BrowserUa.platform,
+      _ => isBiliSpecialH5
+          ? '${BrowserUa.mob} BiliApp/8430300'
+          : BrowserUa.platform,
     };
     if (Get.arguments case final Map map) {
       _inApp = map['inApp'] ?? false;
       _off = map['off'] ?? false;
+    }
+
+    if (!Platform.isLinux &&
+        (_currentUrl.contains('bilibili.com') ||
+            _currentUrl.contains('b23.tv') ||
+            _currentUrl.contains('biligame.com'))) {
+      LoginUtils.setWebCookie();
     }
 
     if (Platform.isAndroid) {
@@ -367,8 +381,10 @@ document.addEventListener('click', function(e) {
               child: InAppWebView(
                 webViewEnvironment: webViewEnvironment,
                 initialSettings: InAppWebViewSettings(
-                  clearCache: true,
+                  clearCache: false,
                   javaScriptEnabled: true,
+                  allowsInlineMediaPlayback: true,
+                  mediaPlaybackRequiresUserGesture: false,
                   forceDark: ForceDark.AUTO,
                   useHybridComposition: true,
                   algorithmicDarkeningAllowed: true,

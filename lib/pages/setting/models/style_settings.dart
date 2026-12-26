@@ -147,6 +147,15 @@ List<SettingsModel> get styleSettings => [
     defaultVal: false,
     needReboot: true,
   ),
+  if (Platform.isIOS)
+    const SwitchModel(
+      title: 'iOS 原生液态玻璃',
+      subtitle: '为底栏（52pt 纤细可拖拽）、顶部搜索栏与悬浮控件启用苹果原生 Liquid Glass',
+      leading: Icon(Icons.blur_on_outlined),
+      setKey: SettingBoxKey.enableLiquidGlass,
+      defaultVal: true,
+      needReboot: true,
+    ),
   SwitchModel(
     title: '显示粉丝勋章',
     leading: const Icon(MdiIcons.medalOutline),

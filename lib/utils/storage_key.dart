@@ -260,7 +260,8 @@ abstract final class SettingBoxKey {
       saveReply = 'saveReply',
       appFont = 'appFont',
       foldDepth = 'foldDepth',
-      rcmdRefreshCount = 'rcmdRefreshCount';
+      rcmdRefreshCount = 'rcmdRefreshCount',
+      enableLiquidGlass = 'enableLiquidGlass';
 }
 
 abstract final class LocalCacheKey {

@@ -33,27 +33,44 @@ abstract final class ThemeUtils {
     bool isDark = false,
   }) {
     final fontWeight = Pref.appFontWeight;
+    final bool useSerifPreset = FontUtils.isSerifPreset;
     final fontFamily = FontUtils.fontFamily;
 
+    final String? proseFontFamily = useSerifPreset
+        ? FontUtils.kSerifPrimaryFamily
+        : fontFamily;
+    final List<String>? proseFontFallback = useSerifPreset
+        ? FontUtils.kSerifFallbackFamilies
+        : null;
+
     TextTheme? textTheme;
-    if (fontWeight != .normal) {
-      final textStyle = TextStyle(fontWeight: fontWeight);
+    if (useSerifPreset || fontWeight != .normal) {
+      final FontWeight? effectiveWeight =
+          fontWeight != .normal ? fontWeight : null;
+      final proseStyle = TextStyle(
+        fontWeight: effectiveWeight,
+        fontFamily: proseFontFamily,
+        fontFamilyFallback: proseFontFallback,
+      );
+      final labelStyle = effectiveWeight != null
+          ? TextStyle(fontWeight: effectiveWeight)
+          : null;
       textTheme = TextTheme(
-        displayLarge: textStyle,
-        displayMedium: textStyle,
-        displaySmall: textStyle,
-        headlineLarge: textStyle,
-        headlineMedium: textStyle,
-        headlineSmall: textStyle,
-        titleLarge: textStyle,
-        titleMedium: textStyle,
-        titleSmall: textStyle,
-        bodyLarge: textStyle,
-        bodyMedium: textStyle,
-        bodySmall: textStyle,
-        labelLarge: textStyle,
-        labelMedium: textStyle,
-        labelSmall: textStyle,
+        displayLarge: proseStyle,
+        displayMedium: proseStyle,
+        displaySmall: proseStyle,
+        headlineLarge: proseStyle,
+        headlineMedium: proseStyle,
+        headlineSmall: proseStyle,
+        titleLarge: proseStyle,
+        titleMedium: proseStyle,
+        titleSmall: proseStyle,
+        bodyLarge: proseStyle,
+        bodyMedium: proseStyle,
+        bodySmall: proseStyle,
+        labelLarge: labelStyle,
+        labelMedium: labelStyle,
+        labelSmall: labelStyle,
       );
     }
 
@@ -71,7 +88,8 @@ abstract final class ThemeUtils {
         titleTextStyle: TextStyle(
           fontSize: 16,
           fontWeight: fontWeight,
-          fontFamily: fontFamily,
+          fontFamily: proseFontFamily,
+          fontFamilyFallback: proseFontFallback,
           color: colorScheme.onSurface,
         ),
       ),
@@ -84,7 +102,8 @@ abstract final class ThemeUtils {
         closeIconColor: colorScheme.secondary,
         backgroundColor: colorScheme.secondaryContainer,
         contentTextStyle: TextStyle(
-          fontFamily: fontFamily,
+          fontFamily: proseFontFamily,
+          fontFamilyFallback: proseFontFallback,
           fontWeight: fontWeight,
           color: colorScheme.onSecondaryContainer,
         ),
@@ -110,7 +129,8 @@ abstract final class ThemeUtils {
         titleTextStyle: TextStyle(
           fontSize: 18,
           fontWeight: fontWeight,
-          fontFamily: fontFamily,
+          fontFamily: proseFontFamily,
+          fontFamilyFallback: proseFontFallback,
           color: colorScheme.onSurface,
         ),
         backgroundColor: colorScheme.surface,

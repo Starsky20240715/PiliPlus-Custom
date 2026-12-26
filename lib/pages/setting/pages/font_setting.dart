@@ -81,7 +81,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
     }
 
     await GStorage.setting.putAllNE({
-      SettingBoxKey.appFont: _selectedFont,
+      SettingBoxKey.appFont: _selectedFont ?? '',
       SettingBoxKey.appFontWeightV2: _selectedWeight,
       SettingBoxKey.defaultTextScale: _selectedScale,
     });
@@ -183,7 +183,12 @@ class _FontSettingPageState extends State<FontSettingPage> {
                   : "我能吞下玻璃而不伤身体"}\n\n'
               '注：部分字体可能无法应用',
               style: TextStyle(
-                fontFamily: _selectedFont ?? '',
+                fontFamily: _selectedFont == FontUtils.kSerifPresetId
+                    ? FontUtils.kSerifPrimaryFamily
+                    : (_selectedFont ?? ''),
+                fontFamilyFallback: _selectedFont == FontUtils.kSerifPresetId
+                    ? FontUtils.kSerifFallbackFamilies
+                    : null,
                 fontWeight: .values[_selectedWeight],
                 fontSize: 14 * _selectedScale,
               ),
@@ -205,12 +210,21 @@ class _FontSettingPageState extends State<FontSettingPage> {
                       ),
                       Expanded(
                         child: Text(
-                          _appFont.isCustom
+                          _selectedFont == FontUtils.kSerifPresetId
+                              ? FontUtils.kSerifPresetLabel
+                              : _appFont.isCustom
                               ? _selectedFont!.split('/').last
                               : _selectedFont ?? '默认',
                           style: TextStyle(
                             fontSize: 15,
-                            fontFamily: _selectedFont ?? '',
+                            fontFamily:
+                                _selectedFont == FontUtils.kSerifPresetId
+                                ? FontUtils.kSerifPrimaryFamily
+                                : (_selectedFont ?? ''),
+                            fontFamilyFallback:
+                                _selectedFont == FontUtils.kSerifPresetId
+                                ? FontUtils.kSerifFallbackFamilies
+                                : null,
                           ),
                         ),
                       ),
@@ -254,6 +268,26 @@ class _FontSettingPageState extends State<FontSettingPage> {
                           tileColor: _tileColor(null),
                           onTap: () => _onFontChanged(null),
                           title: const Text('默认'),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: ListTile(
+                          minTileHeight: _tileHeight,
+                          tileColor: _tileColor(FontUtils.kSerifPresetId),
+                          onTap: () =>
+                              _onFontChanged(FontUtils.kSerifPresetId),
+                          title: const Text(
+                            'Times New Roman + 思源宋体',
+                            style: TextStyle(
+                              fontFamily: FontUtils.kSerifPrimaryFamily,
+                              fontFamilyFallback:
+                                  FontUtils.kSerifFallbackFamilies,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            '英文/数字 Times New Roman · 中文思源宋体（仅标题与正文）',
+                            style: TextStyle(fontSize: 12),
+                          ),
                         ),
                       ),
                       if (FontUtils.isCustom)

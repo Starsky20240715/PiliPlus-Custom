@@ -14,6 +14,7 @@ import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/desktop/tray_controller.dart';
 import 'package:PiliPlus/utils/desktop/window_controller.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
+import 'package:PiliPlus/utils/ios/liquid_glass.dart';
 import 'package:PiliPlus/utils/mobile_observer.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
@@ -151,7 +152,19 @@ class _MainAppState extends PopScopeState<MainApp>
   Widget? get _bottomNav {
     Widget? bottomNav;
     if (_mainController.navigationBars.length > 1) {
-      if (_mainController.floatingNavBar) {
+      if (_mainController.enableLiquidGlass) {
+        bottomNav = Obx(
+          () => IOSLiquidGlassTabBar(
+            tabs: _mainController.navigationBars,
+            selectedIndex: _mainController.selectedIndex.value,
+            onSelect: _mainController.setIndex,
+            badgeCount: _mainController.dynamicBadgeMode == .hidden
+                ? 0
+                : _mainController.dynCount.value,
+            badgeIsDot: _mainController.dynamicBadgeMode == .point,
+          ),
+        );
+      } else if (_mainController.floatingNavBar) {
         bottomNav = Obx(
           () => FloatingNavigationBar(
             onDestinationSelected: _mainController.setIndex,

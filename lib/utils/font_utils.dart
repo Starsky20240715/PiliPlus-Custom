@@ -26,6 +26,12 @@ abstract final class FontUtils {
   static const kFontName = 'customFont.otf';
   static const _kFontExts = ['ttf', 'ttc', 'otf'];
 
+  /// 内置衬线预设：英文与数字使用 Times New Roman，中文回落思源宋体（仅作用于标题与正文）
+  static const kSerifPresetId = '__preset_times_noto_serif__';
+  static const kSerifPresetLabel = 'Times New Roman + 思源宋体';
+  static const String kSerifPrimaryFamily = 'Times New Roman';
+  static const List<String> kSerifFallbackFamilies = <String>['NotoSerifSC'];
+
   static AppFont _appFont = _initAppFont();
   static AppFont get appFont => _appFont;
   static set appFont(AppFont value) {
@@ -38,12 +44,19 @@ abstract final class FontUtils {
   }
 
   static AppFont _initAppFont() {
+    // 首次安装默认启用 Times New Roman + 思源宋体；用户显式选择系统默认时存储空字符串 ''
+    if (!GStorage.setting.containsKey(SettingBoxKey.appFont)) {
+      return const (fontFamily: kSerifPresetId, isCustom: false);
+    }
     final String? appFont = GStorage.setting.get(SettingBoxKey.appFont);
+    if (appFont == null || appFont.isEmpty) {
+      return const (fontFamily: null, isCustom: false);
+    }
     if (_isCutsomFont(appFont)) {
       if (fontFile.existsSync()) {
         return (fontFamily: appFont, isCustom: true);
       } else {
-        GStorage.setting.delete(SettingBoxKey.appFont);
+        GStorage.setting.put(SettingBoxKey.appFont, '');
         return const (fontFamily: null, isCustom: false);
       }
     } else {
@@ -51,7 +64,9 @@ abstract final class FontUtils {
     }
   }
 
-  static String? get fontFamily => _appFont.fontFamily;
+  static bool get isSerifPreset => _appFont.fontFamily == kSerifPresetId;
+  static String? get fontFamily =>
+      isSerifPreset ? null : _appFont.fontFamily;
   static bool get isCustom => _appFont.isCustom;
 
   static final fontFile = File(path.join(appSupportDirPath, kFontName));

@@ -125,6 +125,11 @@ abstract final class Pref {
   static int get rcmdRefreshCount =>
       _setting.get(SettingBoxKey.rcmdRefreshCount, defaultValue: 6);
 
+  /// iOS 原生液态玻璃（Liquid Glass）外观开关，默认在 iOS 上启用
+  static bool get enableLiquidGlass =>
+      Platform.isIOS &&
+      _setting.get(SettingBoxKey.enableLiquidGlass, defaultValue: true);
+
   static MemberTabType get memberTab =>
       MemberTabType.values[_setting.get(
         SettingBoxKey.memberTab,
