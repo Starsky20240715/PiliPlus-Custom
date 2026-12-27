@@ -540,11 +540,16 @@ class _SavePanelState extends State<SavePanel>
                                   ),
                                 Align(
                                   alignment: .centerLeft,
-                                  child: Image.asset(
-                                    Assets.logo2,
-                                    width: 100,
-                                    cacheWidth: 100.cacheSize(context),
-                                    color: colorScheme.onSurfaceVariant,
+                                  child: ClipRRect(
+                                    borderRadius: const BorderRadius.all(
+                                      Radius.circular(10),
+                                    ),
+                                    child: Image.asset(
+                                      Assets.logo,
+                                      width: 48,
+                                      height: 48,
+                                      cacheWidth: 48.cacheSize(context),
+                                    ),
                                   ),
                                 ),
                               ],
