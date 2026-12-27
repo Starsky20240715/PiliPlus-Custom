@@ -157,31 +157,34 @@ class _IOSLiquidGlassTabBarState extends State<IOSLiquidGlassTabBar> {
       _pushUpdate(isDark, accentArgb);
     }
 
-    // 留足 76pt 垂直空间与全宽容器，让原生 UITabBar 的液态玻璃悬浮胶囊与外溢色散光晕完全不被裁切
+    // 两侧收窄 22pt 使悬浮玻璃胶囊更精悍修长，同时保留 76pt 垂直空间让原生液态透镜与色散边框绝不裁切
     return ViewSafeArea.horizontal(
       bottom: true,
       minBottom: 4.0,
-      child: SizedBox(
-        height: 76.0,
-        width: double.infinity,
-        child: UiKitView(
-          viewType: 'com.example.piliplus/liquid_glass_tabbar',
-          creationParams: _buildArgs(isDark, accentArgb),
-          creationParamsCodec: const StandardMessageCodec(),
-          gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
-            Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
-          },
-          onPlatformViewCreated: (id) {
-            _lastIsDark = isDark;
-            _lastAccent = accentArgb;
-            _channel = MethodChannel(
-              'com.example.piliplus/liquid_glass_tabbar_$id',
-            )..setMethodCallHandler((call) async {
-                if (call.method == 'onSelect' && call.arguments is int) {
-                  widget.onSelect(call.arguments as int);
-                }
-              });
-          },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22.0),
+        child: SizedBox(
+          height: 76.0,
+          width: double.infinity,
+          child: UiKitView(
+            viewType: 'com.example.piliplus/liquid_glass_tabbar',
+            creationParams: _buildArgs(isDark, accentArgb),
+            creationParamsCodec: const StandardMessageCodec(),
+            gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+              Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+            },
+            onPlatformViewCreated: (id) {
+              _lastIsDark = isDark;
+              _lastAccent = accentArgb;
+              _channel = MethodChannel(
+                'com.example.piliplus/liquid_glass_tabbar_$id',
+              )..setMethodCallHandler((call) async {
+                  if (call.method == 'onSelect' && call.arguments is int) {
+                    widget.onSelect(call.arguments as int);
+                  }
+                });
+            },
+          ),
         ),
       ),
     );

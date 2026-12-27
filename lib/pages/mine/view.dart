@@ -544,16 +544,9 @@ class _MediaPageState extends CommonPageState<MinePage>
                   ),
                   if (tabCtr.count != null)
                     TextSpan(
-                      text: '${tabCtr.count}  ',
+                      text: '${tabCtr.count}',
                       style: TextStyle(color: secondary),
                     ),
-                  WidgetSpan(
-                    child: Icon(
-                      Icons.arrow_forward_ios,
-                      size: 18,
-                      color: secondary,
-                    ),
-                  ),
                 ],
               ),
             ),

@@ -251,6 +251,7 @@ private final class NativeLiquidGlassTabBarView: UIView, UITabBarDelegate {
     tabBar.isOpaque = false
     tabBar.clipsToBounds = false
     tabBar.isTranslucent = true
+    tabBar.itemPositioning = .centered
 
     if #unavailable(iOS 26.0) {
       let appearance = UITabBarAppearance()
@@ -330,9 +331,7 @@ private final class NativeLiquidGlassTabBarView: UIView, UITabBarDelegate {
 
   private func rebuildTabItems() {
     let items: [UITabBarItem] = tabs.enumerated().map { idx, tab in
-      let (normalSym, selectedSym) = Self.sfSymbolNames(for: tab.id)
-      let normalImg = UIImage(systemName: normalSym)
-      let selectedImg = UIImage(systemName: selectedSym) ?? normalImg
+      let (normalImg, selectedImg) = Self.tabImages(for: tab.id)
       let item = UITabBarItem(title: tab.label, image: normalImg, selectedImage: selectedImg)
       item.tag = idx
       return item
@@ -375,22 +374,29 @@ private final class NativeLiquidGlassTabBarView: UIView, UITabBarDelegate {
     onSelect(idx)
   }
 
-  private static func sfSymbolNames(for tabId: String) -> (String, String) {
+  private static func tabImages(for tabId: String) -> (UIImage?, UIImage?) {
     switch tabId {
     case "home":
-      return ("house", "house.fill")
+      let n = UIImage(named: "TabHome")?.withRenderingMode(.alwaysTemplate)
+      let s = UIImage(named: "TabHomeFill")?.withRenderingMode(.alwaysTemplate)
+      return (n ?? UIImage(systemName: "house"), s ?? n ?? UIImage(systemName: "house.fill"))
     case "dynamics":
-      return ("sparkles", "sparkles")
+      let n = UIImage(named: "TabDynamics")?.withRenderingMode(.alwaysTemplate)
+      let s = UIImage(named: "TabDynamicsFill")?.withRenderingMode(.alwaysTemplate)
+      return (n ?? UIImage(systemName: "sparkles"), s ?? n ?? UIImage(systemName: "sparkles"))
     case "mine":
-      return ("person.crop.circle", "person.crop.circle.fill")
+      let n = UIImage(named: "TabMine")?.withRenderingMode(.alwaysTemplate)
+      let s = UIImage(named: "TabMineFill")?.withRenderingMode(.alwaysTemplate)
+      return (n ?? UIImage(systemName: "person"), s ?? n ?? UIImage(systemName: "person.fill"))
     case "live":
-      return ("dot.radiowaves.left.and.right", "dot.radiowaves.left.and.right")
+      let img = UIImage(systemName: "dot.radiowaves.left.and.right")
+      return (img, img)
     case "hot":
-      return ("flame", "flame.fill")
+      return (UIImage(systemName: "flame"), UIImage(systemName: "flame.fill"))
     case "bangumi":
-      return ("play.tv", "play.tv.fill")
+      return (UIImage(systemName: "play.tv"), UIImage(systemName: "play.tv.fill"))
     default:
-      return ("circle", "circle.fill")
+      return (UIImage(systemName: "circle"), UIImage(systemName: "circle.fill"))
     }
   }
 
