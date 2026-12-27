@@ -413,6 +413,12 @@ class _MainAppState extends PopScopeState<MainApp>
               final dynCount = _mainController.dynCount.value;
               return Badge(
                 isLabelVisible: dynCount > 0,
+                backgroundColor: StarThemeUtils.hasColorPreset
+                    ? _colorScheme.primary
+                    : null,
+                textColor: StarThemeUtils.hasColorPreset
+                    ? _colorScheme.onPrimary
+                    : null,
                 label: _mainController.dynamicBadgeMode == .number
                     ? Text(dynCount.toString())
                     : null,

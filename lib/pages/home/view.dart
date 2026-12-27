@@ -152,11 +152,22 @@ class _HomePageState extends CommonPageState<HomePage>
   Widget searchBar() {
     const borderRadius = BorderRadius.all(Radius.circular(25));
     final useGlass = IOSLiquidGlassSurface.enabled;
+    final useStar = StarThemeUtils.hasColorPreset;
     final content = Material(
       borderRadius: borderRadius,
       color: useGlass
-          ? Colors.transparent
-          : _colorScheme.onSecondaryContainer.withValues(alpha: 0.05),
+          ? (useStar
+              ? _colorScheme.surfaceContainerHigh.withValues(alpha: 0.55)
+              : Colors.transparent)
+          : (useStar
+              ? _colorScheme.surfaceContainerHigh
+              : _colorScheme.onSecondaryContainer.withValues(alpha: 0.05)),
+      shape: useStar
+          ? RoundedRectangleBorder(
+              borderRadius: borderRadius,
+              side: BorderSide(color: _colorScheme.outlineVariant, width: 0.8),
+            )
+          : null,
       child: InkWell(
         borderRadius: borderRadius,
         splashColor: _colorScheme.primaryContainer.withValues(
@@ -173,7 +184,9 @@ class _HomePageState extends CommonPageState<HomePage>
             const SizedBox(width: 14),
             Icon(
               Icons.search_outlined,
-              color: _colorScheme.onSecondaryContainer,
+              color: useStar
+                  ? _colorScheme.primary
+                  : _colorScheme.onSecondaryContainer,
               semanticLabel: '搜索',
             ),
             const SizedBox(width: 10),
@@ -217,50 +230,64 @@ Widget userAvatar({
     child: Obx(
       () {
         if (mainController.accountService.isLogin.value) {
-          final avatar = Stack(
-            clipBehavior: .none,
-            children: [
-              NetworkImgLayer(
-                type: .avatar,
-                width: 34,
-                height: 34,
-                src: mainController.accountService.face.value,
-              ),
-              Positioned.fill(
-                child: Material(
-                  type: .transparency,
-                  child: InkWell(
-                    onTap: mainController.toMinePage,
-                    splashColor: colorScheme.primaryContainer.withValues(
-                      alpha: 0.3,
+          final avatar = Container(
+            padding: StarThemeUtils.hasColorPreset
+                ? const EdgeInsets.all(1.5)
+                : EdgeInsets.zero,
+            decoration: StarThemeUtils.hasColorPreset
+                ? BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: colorScheme.primary,
+                      width: 1.6,
                     ),
-                    customBorder: const CircleBorder(),
+                  )
+                : null,
+            child: Stack(
+              clipBehavior: .none,
+              children: [
+                NetworkImgLayer(
+                  type: .avatar,
+                  width: 34,
+                  height: 34,
+                  src: mainController.accountService.face.value,
+                ),
+                Positioned.fill(
+                  child: Material(
+                    type: .transparency,
+                    child: InkWell(
+                      onTap: mainController.toMinePage,
+                      splashColor: colorScheme.primaryContainer.withValues(
+                        alpha: 0.3,
+                      ),
+                      customBorder: const CircleBorder(),
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                right: -4,
-                bottom: -4,
-                child: Obx(
-                  () => MineController.anonymity.value
-                      ? IgnorePointer(
-                          child: Container(
-                            padding: const .all(2),
-                            decoration: BoxDecoration(
-                              shape: .circle,
-                              color: colorScheme.secondaryContainer,
+                Positioned(
+                  right: -4,
+                  bottom: -4,
+                  child: Obx(
+                    () => MineController.anonymity.value
+                        ? IgnorePointer(
+                            child: Container(
+                              padding: const .all(2),
+                              decoration: BoxDecoration(
+                                shape: .circle,
+                                color: colorScheme.secondaryContainer,
+                              ),
+                              child: Icon(
+                                size: 14,
+                                MdiIcons.incognito,
+                                color: colorScheme.onSecondaryContainer,
+                              ),
                             ),
-                            child: Icon(
-                              size: 14,
-                              MdiIcons.incognito,
-                              color: colorScheme.onSecondaryContainer,
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
           if (useGlass) {
             return SizedBox(
@@ -313,36 +340,55 @@ Widget msgBadge(MainController mainController) {
       if (mainController.accountService.isLogin.value) {
         final count = mainController.msgUnReadCount.value;
         final isNumBadge = mainController.msgBadgeMode == .number;
-        final btn = IconButton(
-          tooltip: '消息',
-          onPressed: () {
-            mainController
-              ..clearUnreadMsg()
-              ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
-            Get.toNamed('/whisper');
+        final useStar = StarThemeUtils.hasColorPreset;
+        return Builder(
+          builder: (context) {
+            final scheme = ColorScheme.of(context);
+            final btn = IconButton(
+              tooltip: '消息',
+              style: useStar
+                  ? IconButton.styleFrom(
+                      backgroundColor: useGlass
+                          ? scheme.secondaryContainer.withValues(alpha: 0.72)
+                          : scheme.secondaryContainer,
+                      foregroundColor: scheme.onSecondaryContainer,
+                    )
+                  : null,
+              onPressed: () {
+                mainController
+                  ..clearUnreadMsg()
+                  ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
+                Get.toNamed('/whisper');
+              },
+              icon: Badge(
+                isLabelVisible:
+                    mainController.msgBadgeMode != .hidden && count != null,
+                backgroundColor: useStar ? scheme.primary : null,
+                textColor: useStar ? scheme.onPrimary : null,
+                alignment: isNumBadge
+                    ? const Alignment(0.0, -0.85)
+                    : const Alignment(1.0, -0.85),
+                label: isNumBadge && count != null ? Text(count) : null,
+                child: Icon(
+                  Icons.notifications_none,
+                  color: useStar ? scheme.onSecondaryContainer : null,
+                ),
+              ),
+            );
+            if (useGlass) {
+              return SizedBox(
+                width: 40,
+                height: 40,
+                child: IOSLiquidGlassSurface(
+                  isCapsule: true,
+                  interactive: true,
+                  child: btn,
+                ),
+              );
+            }
+            return btn;
           },
-          icon: Badge(
-            isLabelVisible:
-                mainController.msgBadgeMode != .hidden && count != null,
-            alignment: isNumBadge
-                ? const Alignment(0.0, -0.85)
-                : const Alignment(1.0, -0.85),
-            label: isNumBadge && count != null ? Text(count) : null,
-            child: const Icon(Icons.notifications_none),
-          ),
         );
-        if (useGlass) {
-          return SizedBox(
-            width: 40,
-            height: 40,
-            child: IOSLiquidGlassSurface(
-              isCapsule: true,
-              interactive: true,
-              child: btn,
-            ),
-          );
-        }
-        return btn;
       }
       return const SizedBox.shrink();
     },

@@ -1,4 +1,5 @@
 import 'package:PiliPlus/utils/bili_colors.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:flex_seed_scheme/flex_seed_scheme.dart';
 import 'package:material_ui/material_ui.dart'
     show ThemeData, Color, ColorScheme, Brightness, Colors;
@@ -10,14 +11,18 @@ extension ThemeDataExt on ThemeData {
 }
 
 extension ColorSchemeExt on ColorScheme {
-  Color get vipColor =>
-      brightness.isLight ? BiliColors.pinkLight : BiliColors.pinkDark;
+  Color get vipColor {
+    if (StarThemeUtils.hasColorPreset) return primary;
+    return brightness.isLight ? BiliColors.pinkLight : BiliColors.pinkDark;
+  }
 
   Color get blue =>
       brightness.isLight ? BiliColors.blueLight : BiliColors.blueDark;
 
-  Color get btnColor =>
-      brightness.isLight ? BiliColors.pinkLight : const Color(0xFF8F0030);
+  Color get btnColor {
+    if (StarThemeUtils.hasColorPreset) return primary;
+    return brightness.isLight ? BiliColors.pinkLight : const Color(0xFF8F0030);
+  }
 
   Color get freeColor =>
       brightness.isLight ? const Color(0xFFFF7F24) : const Color(0xFFD66011);

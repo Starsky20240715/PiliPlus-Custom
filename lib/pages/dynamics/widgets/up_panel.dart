@@ -9,6 +9,7 @@ import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -144,13 +145,29 @@ class _UpPanelState extends State<UpPanel> {
 
     Widget avatar;
     if (isAll) {
-      avatar = ClipOval(
-        child: Image.asset(
-          width: 38,
-          height: 38,
-          cacheWidth: 38.cacheSize(context),
-          fit: BoxFit.cover,
-          Assets.logo,
+      avatar = Container(
+        padding: StarThemeUtils.hasColorPreset
+            ? const EdgeInsets.all(1.5)
+            : EdgeInsets.zero,
+        decoration: StarThemeUtils.hasColorPreset
+            ? BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: currentMid == -1
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outlineVariant,
+                  width: 1.8,
+                ),
+              )
+            : null,
+        child: ClipOval(
+          child: Image.asset(
+            width: 36,
+            height: 36,
+            cacheWidth: 36.cacheSize(context),
+            fit: BoxFit.cover,
+            Assets.logo,
+          ),
         ),
       );
     } else {
@@ -173,9 +190,14 @@ class _UpPanelState extends State<UpPanel> {
               right: -6,
               child: Badge(
                 label: const Text(' Live '),
-                textColor: theme.colorScheme.onSecondaryContainer,
-                backgroundColor: theme.colorScheme.secondaryContainer
-                    .withValues(alpha: 0.75),
+                textColor: StarThemeUtils.hasColorPreset
+                    ? theme.colorScheme.onPrimary
+                    : theme.colorScheme.onSecondaryContainer,
+                backgroundColor: StarThemeUtils.hasColorPreset
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.secondaryContainer.withValues(
+                        alpha: 0.75,
+                      ),
               ),
             ),
           ],

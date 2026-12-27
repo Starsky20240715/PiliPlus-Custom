@@ -10,6 +10,7 @@ import 'package:PiliPlus/pages/dynamics_create/view.dart';
 import 'package:PiliPlus/pages/dynamics_tab/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 
@@ -29,27 +30,31 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   @override
   bool get wantKeepAlive => true;
 
-  Widget _createDynamicBtn(ColorScheme colorScheme, {bool isRight = true}) =>
-      Container(
-        width: 34,
-        height: 34,
-        margin: isRight ? const .only(right: 16) : const .only(left: 16),
-        child: IconButton(
-          tooltip: '发布动态',
-          style: ButtonStyle(
-            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-            backgroundColor: WidgetStatePropertyAll(
-              colorScheme.secondaryContainer,
-            ),
-          ),
-          onPressed: () => CreateDynPanel.onCreateDyn(context),
-          icon: Icon(
-            Icons.add,
-            size: 18,
-            color: colorScheme.onSecondaryContainer,
+  Widget _createDynamicBtn(ColorScheme colorScheme, {bool isRight = true}) {
+    final useStar = StarThemeUtils.hasColorPreset;
+    return Container(
+      width: 34,
+      height: 34,
+      margin: isRight ? const .only(right: 16) : const .only(left: 16),
+      child: IconButton(
+        tooltip: '发布动态',
+        style: ButtonStyle(
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          backgroundColor: WidgetStatePropertyAll(
+            useStar ? colorScheme.primary : colorScheme.secondaryContainer,
           ),
         ),
-      );
+        onPressed: () => CreateDynPanel.onCreateDyn(context),
+        icon: Icon(
+          Icons.add,
+          size: 18,
+          color: useStar
+              ? colorScheme.onPrimary
+              : colorScheme.onSecondaryContainer,
+        ),
+      ),
+    );
+  }
 
   Widget upPanelPart(ColorScheme colorScheme) {
     final isTop = upPanelPosition == .top;

@@ -1,7 +1,7 @@
 abstract final class Constants {
   static const appName = 'StarVision';
   static const baseAppName = 'PiliPlus';
-  static const customVersion = '0.0.4';
+  static const customVersion = '0.0.5';
   static const sourceCodeUrl = 'https://github.com/bggRGjQaUbCoE/PiliPlus';
 
   // 27eb53fc9058f8c3  移动端 Android

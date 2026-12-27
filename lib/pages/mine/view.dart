@@ -25,6 +25,7 @@ import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
@@ -121,12 +122,26 @@ class _MediaPageState extends CommonPageState<MinePage>
   }
 
   Widget _buildActions() {
-    return MineItemLayout(
+    final layout = MineItemLayout(
       children: controller.list.map(_buildAction).toList(),
+    );
+    if (!StarThemeUtils.hasColorPreset) {
+      return layout;
+    }
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: const BorderRadius.all(Radius.circular(16)),
+        border: Border.all(color: colorScheme.outlineVariant, width: 0.8),
+      ),
+      child: layout,
     );
   }
 
   Widget _buildAction(MineAction action) {
+    final useStar = StarThemeUtils.hasColorPreset;
     return InkWell(
       onTap: action.onTap,
       borderRadius: Style.mdRadius,
@@ -135,8 +150,23 @@ class _MediaPageState extends CommonPageState<MinePage>
         mainAxisSize: .min,
         mainAxisAlignment: .center,
         children: [
-          Icon(action.icon, color: secondary),
-          Text(action.title, style: const TextStyle(fontSize: 13)),
+          if (useStar)
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colorScheme.secondaryContainer,
+              ),
+              child: Icon(
+                action.icon,
+                size: 20,
+                color: colorScheme.onSecondaryContainer,
+              ),
+            )
+          else
+            Icon(action.icon, color: secondary),
+          Text(action.title, style: const TextStyle(fontSize: 12.5)),
         ],
       ),
     );
@@ -247,7 +277,7 @@ class _MediaPageState extends CommonPageState<MinePage>
       final hasLevel = levelInfo != null;
       final isVip = userInfo.vipStatus != null && userInfo.vipStatus! > 0;
       final userStat = controller.userStat.value;
-      return Column(
+      final content = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
@@ -268,11 +298,25 @@ class _MediaPageState extends CommonPageState<MinePage>
                     ? Stack(
                         clipBehavior: .none,
                         children: [
-                          NetworkImgLayer(
-                            src: userInfo.face,
-                            type: .avatar,
-                            width: 55,
-                            height: 55,
+                          Container(
+                            padding: StarThemeUtils.hasColorPreset
+                                ? const EdgeInsets.all(2)
+                                : EdgeInsets.zero,
+                            decoration: StarThemeUtils.hasColorPreset
+                                ? BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: colorScheme.primary,
+                                      width: 2,
+                                    ),
+                                  )
+                                : null,
+                            child: NetworkImgLayer(
+                              src: userInfo.face,
+                              type: .avatar,
+                              width: 55,
+                              height: 55,
+                            ),
                           ),
                           if (isVip)
                             Positioned(
@@ -310,6 +354,7 @@ class _MediaPageState extends CommonPageState<MinePage>
                               userInfo.uname ?? '点击登录',
                               style: theme.textTheme.titleMedium!.copyWith(
                                 height: 1,
+                                fontWeight: FontWeight.bold,
                                 color: isVip && userInfo.vipType == 2
                                     ? theme.colorScheme.vipColor
                                     : null,
@@ -356,14 +401,17 @@ class _MediaPageState extends CommonPageState<MinePage>
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 225),
                         child: LinearProgressIndicator(
-                          minHeight: 2.25,
+                          minHeight: 3,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(2),
+                          ),
                           value: hasLevel
                               ? levelInfo.currentExp! / levelInfo.nextExp!
                               : 0,
-                          backgroundColor: theme.colorScheme.outline.withValues(
-                            alpha: 0.4,
+                          backgroundColor: theme.colorScheme.secondaryContainer,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            colorScheme.primary,
                           ),
-                          valueColor: AlwaysStoppedAnimation<Color>(secondary),
                           stopIndicatorColor: Colors.transparent,
                         ),
                       ),
@@ -374,7 +422,16 @@ class _MediaPageState extends CommonPageState<MinePage>
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          if (StarThemeUtils.hasColorPreset)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Divider(
+                height: 1,
+                color: colorScheme.outlineVariant,
+              ),
+            )
+          else
+            const SizedBox(height: 10),
           Row(
             mainAxisAlignment: .spaceEvenly,
             children: [
@@ -402,6 +459,19 @@ class _MediaPageState extends CommonPageState<MinePage>
             ],
           ),
         ],
+      );
+      if (!StarThemeUtils.hasColorPreset) {
+        return content;
+      }
+      return Container(
+        margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+        padding: const EdgeInsets.fromLTRB(0, 16, 0, 14),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.all(Radius.circular(18)),
+          border: Border.all(color: colorScheme.outlineVariant, width: 0.8),
+        ),
+        child: content,
       );
     });
   }
