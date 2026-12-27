@@ -20,6 +20,7 @@ import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/ios/pip_helper.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -282,6 +283,41 @@ List<SettingsModel> get playSettings => [
     leading: Icon(MdiIcons.medalOutline),
     setKey: SettingBoxKey.autoWearMedal,
     defaultVal: false,
+  ),
+  PopupModel<LiveAutoLikeMode>(
+    title: '进直播间自动点赞点亮',
+    leading: const Icon(Icons.thumb_up_alt_outlined),
+    value: () => Pref.liveAutoLikeMode,
+    items: LiveAutoLikeMode.values,
+    onSelected: (value, setState) => GStorage.setting
+        .put(SettingBoxKey.liveAutoLikeMode, value.index)
+        .whenComplete(setState),
+  ),
+  NormalModel(
+    title: '直播间自动点赞次数',
+    getSubtitle: () => '当前：${Pref.liveAutoLikeCount} 次（每日同房间仅触发一次，分批上报防风控）',
+    leading: const Icon(Icons.favorite_border_outlined),
+    onTap: (context, setState) async {
+      final result = await showDialog<double>(
+        context: context,
+        builder: (context) => SliderDialog(
+          value: Pref.liveAutoLikeCount.toDouble(),
+          title: const Text('直播间自动点赞次数'),
+          min: 10,
+          max: 100,
+          divisions: 18,
+          suffix: '次',
+          precise: 0,
+        ),
+      );
+      if (result != null) {
+        await GStorage.setting.put(
+          SettingBoxKey.liveAutoLikeCount,
+          result.round(),
+        );
+        setState();
+      }
+    },
   ),
   PopupModel(
     title: 'SuperChat (醒目留言) 显示类型',

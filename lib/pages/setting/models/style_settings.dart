@@ -39,6 +39,7 @@ import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/path_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -150,12 +151,56 @@ List<SettingsModel> get styleSettings => [
   if (Platform.isIOS)
     const SwitchModel(
       title: 'iOS 原生液态玻璃',
-      subtitle: '为底栏（52pt 纤细可拖拽）、顶部搜索栏与悬浮控件启用苹果原生 Liquid Glass',
+      subtitle: '使用苹果原生独立 UITabBar 液态玻璃底栏（保留系统色散与拖动透镜）与顶部玻璃搜索栏',
       leading: Icon(Icons.blur_on_outlined),
       setKey: SettingBoxKey.enableLiquidGlass,
       defaultVal: true,
       needReboot: true,
     ),
+  PopupModel<StarBackdropMode>(
+    title: '个性装扮 · 主屏主题背景',
+    leading: const Icon(Icons.wallpaper_outlined),
+    value: () => StarThemeUtils.backdropMode.value,
+    items: StarBackdropMode.values,
+    onSelected: (value, setState) async {
+      await StarThemeUtils.setBackdropMode(value);
+      setState();
+    },
+  ),
+  NormalModel(
+    title: '从相册导入自定义背景图',
+    getSubtitle: () => StarThemeUtils.hasCustomFile
+        ? '已保存自定义原画，点击重新挑选即可实时替换'
+        : '支持导入任意高清原画作为 StarVision 主屏背景',
+    leading: const Icon(Icons.add_photo_alternate_outlined),
+    onTap: (context, setState) async {
+      final ok = await StarThemeUtils.pickCustomWallpaper();
+      if (ok) setState();
+    },
+  ),
+  NormalModel(
+    title: '背景柔光护眼强度',
+    getSubtitle: () =>
+        '当前：${(StarThemeUtils.veilStrength.value * 100).round()}%（越低越接近原画直出，越高文字越醒目）',
+    leading: const Icon(Icons.tune_outlined),
+    onTap: (context, setState) async {
+      final result = await showDialog<double>(
+        context: context,
+        builder: (context) => SliderDialog(
+          value: StarThemeUtils.veilStrength.value,
+          title: const Text('背景柔光护眼强度'),
+          min: 0.0,
+          max: 0.65,
+          divisions: 13,
+          precise: 2,
+        ),
+      );
+      if (result != null) {
+        await StarThemeUtils.setVeilStrength(result);
+        setState();
+      }
+    },
+  ),
   SwitchModel(
     title: '显示粉丝勋章',
     leading: const Icon(MdiIcons.medalOutline),

@@ -15,6 +15,7 @@ import 'package:PiliPlus/utils/desktop/tray_controller.dart';
 import 'package:PiliPlus/utils/desktop/window_controller.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/ios/liquid_glass.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/mobile_observer.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
@@ -372,12 +373,19 @@ class _MainAppState extends PopScopeState<MainApp>
       padding = .only(top: _padding.top, right: _padding.right);
     }
 
-    child = Material(
-      child: MainLayout(
-        sideBar: sideBar,
-        bottomNav: bottomNav,
-        body: Padding(padding: padding, child: child),
-      ),
+    child = Stack(
+      fit: StackFit.expand,
+      children: [
+        const Positioned.fill(child: StarVisionBackdrop()),
+        Material(
+          type: MaterialType.transparency,
+          child: MainLayout(
+            sideBar: sideBar,
+            bottomNav: bottomNav,
+            body: Padding(padding: padding, child: child),
+          ),
+        ),
+      ],
     );
 
     if (PlatformUtils.isMobile) {

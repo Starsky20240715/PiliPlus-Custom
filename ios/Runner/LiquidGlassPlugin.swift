@@ -1,10 +1,9 @@
 import Flutter
 import UIKit
 
-/// Native iOS 26/27 Liquid Glass plugin providing:
-/// 1. `com.example.piliplus/liquid_glass_surface`: reusable native UIGlassEffect backdrop surface.
-/// 2. `com.example.piliplus/liquid_glass_tabbar`: slim 52pt interactive draggable Liquid Glass tab bar
-///    with native liquid lens morphing, SF Symbols, badge support, and Taptic feedback.
+/// 苹果 iOS 26/27 原生液态玻璃插件：
+/// 1. `com.example.piliplus/liquid_glass_surface`：单层原生 UIGlassEffect 玻璃底板（不嵌套、不裁剪外溢色散）
+/// 2. `com.example.piliplus/liquid_glass_tabbar`：真正的苹果原生独立 UITabBar（完整保留系统色散、边框折射与拖动液态放大透镜）
 final class LiquidGlassPlugin: NSObject, FlutterPlugin {
   static func register(with registrar: FlutterPluginRegistrar) {
     registrar.register(
@@ -18,7 +17,7 @@ final class LiquidGlassPlugin: NSObject, FlutterPlugin {
   }
 }
 
-// MARK: - 1. Reusable Liquid Glass Surface
+// MARK: - 1. 单层原生 Liquid Glass 玻璃底板（用于首页静态搜索胶囊等）
 
 private final class LiquidGlassSurfaceFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
@@ -69,10 +68,14 @@ private final class LiquidGlassSurfacePlatformView: NSObject, FlutterPlatformVie
 
     let container = PassthroughContainerView(frame: frame)
     container.backgroundColor = .clear
+    container.isOpaque = false
+    container.clipsToBounds = false
     container.isUserInteractionEnabled = false
 
     let effectView = UIVisualEffectView(effect: nil)
     effectView.translatesAutoresizingMaskIntoConstraints = false
+    effectView.isOpaque = false
+    effectView.backgroundColor = .clear
     effectView.isUserInteractionEnabled = false
     container.addSubview(effectView)
     NSLayoutConstraint.activate([
@@ -148,7 +151,7 @@ private final class PassthroughContainerView: UIView {
   }
 }
 
-// MARK: - 2. Slim 52pt Draggable Native Liquid Glass TabBar
+// MARK: - 2. 真正的苹果原生独立 UITabBar（完整保留 iOS 26/27 原生 Liquid Glass 与拖动折射透镜）
 
 private final class LiquidGlassTabBarFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
@@ -177,7 +180,7 @@ private final class LiquidGlassTabBarFactory: NSObject, FlutterPlatformViewFacto
 }
 
 private final class LiquidGlassTabBarPlatformView: NSObject, FlutterPlatformView {
-  private let tabBarView: SlimLiquidGlassTabBarView
+  private let tabBarView: NativeLiquidGlassTabBarView
   private let channel: FlutterMethodChannel
 
   init(
@@ -191,7 +194,7 @@ private final class LiquidGlassTabBarPlatformView: NSObject, FlutterPlatformView
       binaryMessenger: messenger
     )
     self.channel = channel
-    self.tabBarView = SlimLiquidGlassTabBarView(frame: frame, initialArgs: args) { index in
+    self.tabBarView = NativeLiquidGlassTabBarView(frame: frame, initialArgs: args) { index in
       channel.invokeMethod("onSelect", arguments: index)
     }
     super.init()
@@ -215,79 +218,74 @@ private final class LiquidGlassTabBarPlatformView: NSObject, FlutterPlatformView
   }
 }
 
-private struct TabDescriptor {
+private struct TabDescriptor: Equatable {
   let id: String
   let label: String
 }
 
-private final class SlimLiquidGlassTabBarView: UIView {
+/// 承载苹果真正原生 UITabBar 的透明容器：
+/// - 绝不嵌套自定义 UIGlassEffect，完整交给系统渲染 iOS 26/27 原生液态玻璃与拖动光学放大透镜
+/// - 保留顶部与四周非裁剪留白，避免外溢折射边框与阴影被裁断
+/// - 容器内非 UITabBar 区域穿透点击，不影响底层视频流滑动与点击
+private final class NativeLiquidGlassTabBarView: UIView, UITabBarDelegate {
   private let onSelect: (Int) -> Void
-  private let outerGlassView = UIVisualEffectView(effect: nil)
-  private let lensView = UIVisualEffectView(effect: nil)
-  private let itemsStack = UIStackView()
+  private let tabBar = UITabBar()
 
-  private var itemViews: [SlimTabItemView] = []
   private var tabs: [TabDescriptor] = []
   private var selectedIndex: Int = 0
-  private var visualIndex: Int = 0
   private var isDark: Bool = false
-  private var accentColor: UIColor = UIColor(red: 0.19, green: 0.53, blue: 0.93, alpha: 1.0)
+  private var accentColor: UIColor = UIColor(red: 0.90, green: 0.22, blue: 0.49, alpha: 1.0)
   private var badgeCount: Int = 0
   private var badgeIsDot: Bool = false
-
-  private var isDragging = false
-  private var dragLensCenterX: CGFloat = 0
-  private var lastPanX: CGFloat = 0
-  private var velocityX: CGFloat = 0
-  private let haptic = UISelectionFeedbackGenerator()
-
-  private let insetH: CGFloat = 4.0
-  private let insetV: CGFloat = 3.5
 
   init(frame: CGRect, initialArgs: [String: Any], onSelect: @escaping (Int) -> Void) {
     self.onSelect = onSelect
     super.init(frame: frame)
+
     backgroundColor = .clear
+    isOpaque = false
     clipsToBounds = false
 
-    outerGlassView.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(outerGlassView)
-    NSLayoutConstraint.activate([
-      outerGlassView.leadingAnchor.constraint(equalTo: leadingAnchor),
-      outerGlassView.trailingAnchor.constraint(equalTo: trailingAnchor),
-      outerGlassView.topAnchor.constraint(equalTo: topAnchor),
-      outerGlassView.bottomAnchor.constraint(equalTo: bottomAnchor),
-    ])
+    tabBar.delegate = self
+    tabBar.backgroundColor = .clear
+    tabBar.isOpaque = false
+    tabBar.clipsToBounds = false
+    tabBar.isTranslucent = true
 
-    // Floating liquid lens pill inside the outer glass capsule
-    lensView.isUserInteractionEnabled = false
-    outerGlassView.contentView.addSubview(lensView)
+    if #unavailable(iOS 26.0) {
+      let appearance = UITabBarAppearance()
+      appearance.configureWithDefaultBackground()
+      tabBar.standardAppearance = appearance
+      if #available(iOS 15.0, *) {
+        tabBar.scrollEdgeAppearance = appearance
+      }
+    }
 
-    itemsStack.axis = .horizontal
-    itemsStack.distribution = .fillEqually
-    itemsStack.alignment = .fill
-    itemsStack.translatesAutoresizingMaskIntoConstraints = false
-    itemsStack.isUserInteractionEnabled = false
-    outerGlassView.contentView.addSubview(itemsStack)
-    NSLayoutConstraint.activate([
-      itemsStack.leadingAnchor.constraint(equalTo: outerGlassView.contentView.leadingAnchor, constant: insetH),
-      itemsStack.trailingAnchor.constraint(equalTo: outerGlassView.contentView.trailingAnchor, constant: -insetH),
-      itemsStack.topAnchor.constraint(equalTo: outerGlassView.contentView.topAnchor, constant: insetV),
-      itemsStack.bottomAnchor.constraint(equalTo: outerGlassView.contentView.bottomAnchor, constant: -insetV),
-    ])
-
-    let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
-    outerGlassView.addGestureRecognizer(tap)
-
-    let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
-    pan.maximumNumberOfTouches = 1
-    outerGlassView.addGestureRecognizer(pan)
-
+    addSubview(tabBar)
     applyUpdate(initialArgs)
   }
 
   required init?(coder: NSCoder) {
     fatalError("init(coder:) has not been implemented")
+  }
+
+  override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+    let converted = convert(point, to: tabBar)
+    if tabBar.bounds.insetBy(dx: -6, dy: -6).contains(converted) {
+      return super.hitTest(point, with: event)
+    }
+    return nil
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard bounds.width > 0, bounds.height > 0 else { return }
+
+    // 让系统原生 UITabBar 按其固有高度贴底排布，上方留出空间供液态放大透镜自然伸展不被裁切
+    let fitted = tabBar.sizeThatFits(CGSize(width: bounds.width, height: bounds.height))
+    let barHeight = max(fitted.height, 49.0)
+    let y = max(0, bounds.height - barHeight)
+    tabBar.frame = CGRect(x: 0, y: y, width: bounds.width, height: barHeight)
   }
 
   func applyUpdate(_ args: [String: Any]) {
@@ -304,6 +302,7 @@ private final class SlimLiquidGlassTabBarView: UIView {
       badgeIsDot = isDot
     }
 
+    var rebuilt = false
     if let rawTabs = args["tabs"] as? [[String: Any]] {
       let parsed = rawTabs.map {
         TabDescriptor(
@@ -311,228 +310,87 @@ private final class SlimLiquidGlassTabBarView: UIView {
           label: $0["label"] as? String ?? ""
         )
       }
-      if parsed.count != tabs.count || zip(parsed, tabs).contains(where: { $0.id != $1.id || $0.label != $1.label }) {
+      if parsed != tabs {
         tabs = parsed
-        rebuildItems()
+        rebuildTabItems()
+        rebuilt = true
       }
     }
 
     if let idx = (args["selectedIndex"] as? NSNumber)?.intValue,
        idx >= 0, idx < max(tabs.count, 1) {
-      let changed = idx != selectedIndex
       selectedIndex = idx
-      if !isDragging {
-        visualIndex = idx
-        if changed && bounds.width > 0 {
-          animateLensTo(index: idx, dragging: false)
-        }
-      }
     }
 
     applyAppearance()
-    updateItemStates()
+    updateBadges()
+    syncSelectedItem(force: rebuilt)
     setNeedsLayout()
   }
 
-  private func rebuildItems() {
-    itemViews.forEach { $0.removeFromSuperview() }
-    itemViews.removeAll()
-    for tab in tabs {
-      let item = SlimTabItemView(tabId: tab.id, label: tab.label)
-      itemsStack.addArrangedSubview(item)
-      itemViews.append(item)
+  private func rebuildTabItems() {
+    let items: [UITabBarItem] = tabs.enumerated().map { idx, tab in
+      let (normalSym, selectedSym) = Self.sfSymbolNames(for: tab.id)
+      let normalImg = UIImage(systemName: normalSym)
+      let selectedImg = UIImage(systemName: selectedSym) ?? normalImg
+      let item = UITabBarItem(title: tab.label, image: normalImg, selectedImage: selectedImg)
+      item.tag = idx
+      return item
     }
+    tabBar.setItems(items, animated: false)
   }
 
   private func applyAppearance() {
     let style: UIUserInterfaceStyle = isDark ? .dark : .light
     overrideUserInterfaceStyle = style
-    outerGlassView.overrideUserInterfaceStyle = style
-    lensView.overrideUserInterfaceStyle = style
-
-    if #available(iOS 26.0, *) {
-      let outerGlass = UIGlassEffect(style: .regular)
-      outerGlass.isInteractive = true
-      outerGlassView.effect = outerGlass
-      outerGlassView.cornerConfiguration = .capsule()
-
-      let lensGlass = UIGlassEffect(style: .clear)
-      lensGlass.isInteractive = true
-      lensGlass.tintColor = isDark
-        ? UIColor.white.withAlphaComponent(0.14)
-        : UIColor.white.withAlphaComponent(0.55)
-      lensView.effect = lensGlass
-      lensView.cornerConfiguration = .capsule()
-    } else {
-      outerGlassView.effect = UIBlurEffect(
-        style: isDark ? .systemThinMaterialDark : .systemThinMaterialLight
-      )
-      outerGlassView.clipsToBounds = true
-      outerGlassView.layer.cornerCurve = .continuous
-      outerGlassView.layer.cornerRadius = bounds.height / 2
-
-      lensView.effect = nil
-      lensView.backgroundColor = isDark
-        ? UIColor.white.withAlphaComponent(0.16)
-        : UIColor.black.withAlphaComponent(0.08)
-      lensView.clipsToBounds = true
-      lensView.layer.cornerCurve = .continuous
-      lensView.layer.cornerRadius = max(0, (bounds.height - insetV * 2) / 2)
-    }
+    tabBar.overrideUserInterfaceStyle = style
+    tabBar.tintColor = accentColor
   }
 
-  private func updateItemStates() {
-    let inactiveColor: UIColor = isDark
-      ? UIColor.white.withAlphaComponent(0.68)
-      : UIColor.label.withAlphaComponent(0.66)
-
-    for (i, item) in itemViews.enumerated() {
-      let isSelected = i == visualIndex
-      item.update(
-        selected: isSelected,
-        activeColor: accentColor,
-        inactiveColor: inactiveColor
-      )
-      if item.tabId == "dynamics" {
-        item.updateBadge(count: badgeCount, isDot: badgeIsDot)
+  private func updateBadges() {
+    guard let items = tabBar.items else { return }
+    for (idx, item) in items.enumerated() where idx < tabs.count {
+      if tabs[idx].id == "dynamics" && badgeCount > 0 {
+        item.badgeValue = badgeIsDot ? "" : (badgeCount > 99 ? "99+" : "\(badgeCount)")
+        item.badgeColor = accentColor
       } else {
-        item.updateBadge(count: 0, isDot: false)
+        item.badgeValue = nil
       }
     }
   }
 
-  override func layoutSubviews() {
-    super.layoutSubviews()
-    if #unavailable(iOS 26.0) {
-      outerGlassView.layer.cornerRadius = bounds.height / 2
-      lensView.layer.cornerRadius = max(0, (bounds.height - insetV * 2) / 2)
-    }
-    guard !tabs.isEmpty, bounds.width > insetH * 2 else { return }
-    if !isDragging {
-      let slotW = (bounds.width - insetH * 2) / CGFloat(tabs.count)
-      let lensH = max(0, bounds.height - insetV * 2)
-      lensView.transform = .identity
-      lensView.frame = CGRect(
-        x: insetH + slotW * CGFloat(visualIndex),
-        y: insetV,
-        width: slotW,
-        height: lensH
-      )
+  private func syncSelectedItem(force: Bool) {
+    guard let items = tabBar.items, selectedIndex >= 0, selectedIndex < items.count else { return }
+    let target = items[selectedIndex]
+    if force || tabBar.selectedItem !== target {
+      tabBar.selectedItem = target
     }
   }
 
-  private func indexForX(_ x: CGFloat) -> Int {
-    guard !tabs.isEmpty else { return 0 }
-    let usableW = max(1, bounds.width - insetH * 2)
-    let ratio = (x - insetH) / usableW
-    return max(0, min(tabs.count - 1, Int(floor(ratio * CGFloat(tabs.count)))))
-  }
+  // MARK: - UITabBarDelegate
 
-  private func animateLensTo(index: Int, dragging: Bool) {
-    guard !tabs.isEmpty, bounds.width > insetH * 2 else { return }
-    let slotW = (bounds.width - insetH * 2) / CGFloat(tabs.count)
-    let lensH = max(0, bounds.height - insetV * 2)
-    let targetCenter = CGPoint(
-      x: insetH + slotW * (CGFloat(index) + 0.5),
-      y: insetV + lensH * 0.5
-    )
-
-    UIView.animate(
-      withDuration: 0.36,
-      delay: 0,
-      usingSpringWithDamping: 0.78,
-      initialSpringVelocity: 0.6,
-      options: [.allowUserInteraction, .beginFromCurrentState]
-    ) {
-      self.lensView.transform = .identity
-      self.lensView.bounds = CGRect(x: 0, y: 0, width: slotW, height: lensH)
-      self.lensView.center = targetCenter
-    }
-  }
-
-  @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
-    let point = gesture.location(in: outerGlassView)
-    let idx = indexForX(point.x)
-    haptic.selectionChanged()
-    visualIndex = idx
+  func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+    let idx = item.tag
     selectedIndex = idx
-    updateItemStates()
-    animateLensTo(index: idx, dragging: false)
     onSelect(idx)
   }
 
-  @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
-    guard !tabs.isEmpty, bounds.width > insetH * 2 else { return }
-    let slotW = (bounds.width - insetH * 2) / CGFloat(tabs.count)
-    let lensH = max(0, bounds.height - insetV * 2)
-    let point = gesture.location(in: outerGlassView)
-    let minCenterX = insetH + slotW * 0.5
-    let maxCenterX = bounds.width - insetH - slotW * 0.5
-
-    switch gesture.state {
-    case .began:
-      isDragging = true
-      haptic.prepare()
-      lastPanX = point.x
-      velocityX = 0
-      dragLensCenterX = max(minCenterX, min(maxCenterX, point.x))
-      let hoverIdx = indexForX(point.x)
-      if hoverIdx != visualIndex {
-        visualIndex = hoverIdx
-        haptic.selectionChanged()
-        updateItemStates()
-      }
-      UIView.animate(
-        withDuration: 0.22,
-        delay: 0,
-        usingSpringWithDamping: 0.72,
-        initialSpringVelocity: 0.9,
-        options: [.allowUserInteraction, .beginFromCurrentState]
-      ) {
-        self.lensView.bounds = CGRect(x: 0, y: 0, width: slotW, height: lensH)
-        self.lensView.center = CGPoint(x: self.dragLensCenterX, y: self.insetV + lensH * 0.5)
-        self.lensView.transform = CGAffineTransform(scaleX: 1.12, y: 1.16)
-      }
-
-    case .changed:
-      let dx = point.x - lastPanX
-      lastPanX = point.x
-      velocityX = velocityX * 0.65 + dx * 0.35
-      // Subtle rubber-band at edges
-      let clamped: CGFloat
-      if point.x < minCenterX {
-        clamped = minCenterX + (point.x - minCenterX) * 0.25
-      } else if point.x > maxCenterX {
-        clamped = maxCenterX + (point.x - maxCenterX) * 0.25
-      } else {
-        clamped = point.x
-      }
-      dragLensCenterX = clamped
-      let stretch = min(0.14, abs(velocityX) * 0.011)
-      lensView.center = CGPoint(x: dragLensCenterX, y: insetV + lensH * 0.5)
-      lensView.transform = CGAffineTransform(
-        scaleX: 1.12 + stretch,
-        y: 1.16 - stretch * 0.42
-      )
-
-      let hoverIdx = indexForX(point.x)
-      if hoverIdx != visualIndex {
-        visualIndex = hoverIdx
-        haptic.selectionChanged()
-        updateItemStates()
-      }
-
-    case .ended, .cancelled, .failed:
-      isDragging = false
-      let targetIdx = indexForX(point.x)
-      visualIndex = targetIdx
-      selectedIndex = targetIdx
-      updateItemStates()
-      animateLensTo(index: targetIdx, dragging: false)
-      onSelect(targetIdx)
-
+  private static func sfSymbolNames(for tabId: String) -> (String, String) {
+    switch tabId {
+    case "home":
+      return ("house", "house.fill")
+    case "dynamics":
+      return ("sparkles", "sparkles")
+    case "mine":
+      return ("person.crop.circle", "person.crop.circle.fill")
+    case "live":
+      return ("dot.radiowaves.left.and.right", "dot.radiowaves.left.and.right")
+    case "hot":
+      return ("flame", "flame.fill")
+    case "bangumi":
+      return ("play.tv", "play.tv.fill")
     default:
-      break
+      return ("circle", "circle.fill")
     }
   }
 
@@ -542,111 +400,5 @@ private final class SlimLiquidGlassTabBarView: UIView {
     let g = CGFloat((argb >> 8) & 0xFF) / 255.0
     let b = CGFloat(argb & 0xFF) / 255.0
     return UIColor(red: r, green: g, blue: b, alpha: a)
-  }
-}
-
-private final class SlimTabItemView: UIView {
-  let tabId: String
-  private let iconView = UIImageView()
-  private let titleLabel = UILabel()
-  private let badgeLabel = UILabel()
-
-  private let normalSymbol: String
-  private let selectedSymbol: String
-
-  init(tabId: String, label: String) {
-    self.tabId = tabId
-    switch tabId {
-    case "home":
-      self.normalSymbol = "house"
-      self.selectedSymbol = "house.fill"
-    case "dynamics":
-      self.normalSymbol = "play.circle"
-      self.selectedSymbol = "play.circle.fill"
-    case "mine":
-      self.normalSymbol = "person"
-      self.selectedSymbol = "person.fill"
-    default:
-      self.normalSymbol = "square.grid.2x2"
-      self.selectedSymbol = "square.grid.2x2.fill"
-    }
-    super.init(frame: .zero)
-    isUserInteractionEnabled = false
-
-    iconView.contentMode = .scaleAspectFit
-    iconView.translatesAutoresizingMaskIntoConstraints = false
-
-    titleLabel.text = label
-    titleLabel.font = UIFont.systemFont(ofSize: 9.5, weight: .semibold)
-    titleLabel.textAlignment = .center
-    titleLabel.translatesAutoresizingMaskIntoConstraints = false
-
-    badgeLabel.font = UIFont.systemFont(ofSize: 9, weight: .bold)
-    badgeLabel.textColor = .white
-    badgeLabel.backgroundColor = .systemRed
-    badgeLabel.textAlignment = .center
-    badgeLabel.clipsToBounds = true
-    badgeLabel.isHidden = true
-    badgeLabel.translatesAutoresizingMaskIntoConstraints = false
-
-    addSubview(iconView)
-    addSubview(titleLabel)
-    addSubview(badgeLabel)
-
-    NSLayoutConstraint.activate([
-      iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
-      iconView.topAnchor.constraint(equalTo: topAnchor, constant: 4.5),
-      iconView.widthAnchor.constraint(equalToConstant: 21),
-      iconView.heightAnchor.constraint(equalToConstant: 21),
-
-      titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
-      titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 1.5),
-      titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 2),
-      titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -2),
-
-      badgeLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: -4),
-      badgeLabel.topAnchor.constraint(equalTo: iconView.topAnchor, constant: -2),
-    ])
-  }
-
-  required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
-  }
-
-  func update(selected: Bool, activeColor: UIColor, inactiveColor: UIColor) {
-    let cfg = UIImage.SymbolConfiguration(pointSize: 17, weight: selected ? .semibold : .medium)
-    let sym = selected ? selectedSymbol : normalSymbol
-    iconView.image = UIImage(systemName: sym, withConfiguration: cfg)
-    let tint = selected ? activeColor : inactiveColor
-    iconView.tintColor = tint
-    titleLabel.textColor = tint
-  }
-
-  func updateBadge(count: Int, isDot: Bool) {
-    if count <= 0 {
-      badgeLabel.isHidden = true
-      return
-    }
-    badgeLabel.isHidden = false
-    badgeLabel.constraints.filter { $0.firstAttribute == .width || $0.firstAttribute == .height }.forEach {
-      badgeLabel.removeConstraint($0)
-    }
-    if isDot {
-      badgeLabel.text = ""
-      badgeLabel.layer.cornerRadius = 3.5
-      NSLayoutConstraint.activate([
-        badgeLabel.widthAnchor.constraint(equalToConstant: 7),
-        badgeLabel.heightAnchor.constraint(equalToConstant: 7),
-      ])
-    } else {
-      let text = count > 99 ? "99+" : "\(count)"
-      badgeLabel.text = text
-      badgeLabel.layer.cornerRadius = 6.5
-      let minW: CGFloat = text.count <= 1 ? 13 : (text.count == 2 ? 18 : 24)
-      NSLayoutConstraint.activate([
-        badgeLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: minW),
-        badgeLabel.heightAnchor.constraint(equalToConstant: 13),
-      ])
-    }
   }
 }

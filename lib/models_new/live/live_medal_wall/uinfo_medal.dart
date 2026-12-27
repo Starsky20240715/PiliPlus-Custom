@@ -3,6 +3,7 @@ class UinfoMedal {
   int? level;
   int? id;
   int? ruid;
+  int? isLight;
   String? v2MedalColorStart;
   String? v2MedalColorText;
 
@@ -11,6 +12,7 @@ class UinfoMedal {
     this.level,
     this.id,
     this.ruid,
+    this.isLight,
     this.v2MedalColorStart,
     this.v2MedalColorText,
   });
@@ -20,6 +22,7 @@ class UinfoMedal {
     level: json['level'] as int?,
     id: json['id'] as int?,
     ruid: json['ruid'] as int?,
+    isLight: json['is_light'] as int?,
     v2MedalColorStart: json['v2_medal_color_start'] as String?,
     v2MedalColorText: json['v2_medal_color_text'] as String?,
   );
@@ -34,6 +37,7 @@ class UinfoMedal {
     'level': level,
     'id': id,
     'ruid': ruid,
+    'is_light': isLight,
     'v2_medal_color_start': v2MedalColorStart,
     'v2_medal_color_text': v2MedalColorText,
   };

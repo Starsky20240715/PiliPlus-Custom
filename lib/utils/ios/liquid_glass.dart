@@ -9,7 +9,7 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 通用苹果原生液态玻璃底板（iOS 26/27 调用真实 UIGlassEffect，不拦截 Flutter 触摸）
+/// 通用苹果原生单层液态玻璃底板（iOS 26/27 调用真实 UIGlassEffect，不拦截 Flutter 触摸）
 class IOSLiquidGlassSurface extends StatefulWidget {
   const IOSLiquidGlassSurface({
     super.key,
@@ -83,7 +83,7 @@ class _IOSLiquidGlassSurfaceState extends State<IOSLiquidGlassSurface> {
   }
 }
 
-/// 52pt 纤细版原生可拖拽液态玻璃底部导航栏（支持按住左右拖动液态水滴放大镜）
+/// 真正的苹果原生独立 UITabBar 液态玻璃底栏（保留系统完整边框色散、光学折射与拖动放大透镜）
 class IOSLiquidGlassTabBar extends StatefulWidget {
   const IOSLiquidGlassTabBar({
     super.key,
@@ -157,15 +157,13 @@ class _IOSLiquidGlassTabBarState extends State<IOSLiquidGlassTabBar> {
       _pushUpdate(isDark, accentArgb);
     }
 
-    // 52pt 纤细胶囊高度，宽度按 Tab 数量紧凑居中（3 个 Tab 约 248pt，修长不笨重）
-    final double barWidth = (widget.tabs.length * 82.0 + 8.0).clamp(184.0, 324.0);
-
+    // 留足 76pt 垂直空间与全宽容器，让原生 UITabBar 的液态玻璃悬浮胶囊与外溢色散光晕完全不被裁切
     return ViewSafeArea.horizontal(
       bottom: true,
-      minBottom: 8.0,
+      minBottom: 4.0,
       child: SizedBox(
-        height: 52.0,
-        width: barWidth,
+        height: 76.0,
+        width: double.infinity,
         child: UiKitView(
           viewType: 'com.example.piliplus/liquid_glass_tabbar',
           creationParams: _buildArgs(isDark, accentArgb),

@@ -9,6 +9,7 @@ import 'package:PiliPlus/pages/mine/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/ios/liquid_glass.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,10 +68,15 @@ class _HomePageState extends CommonPageState<HomePage>
       );
       if (_homeController.hideTopBar &&
           _mainController.barHideType == .instant) {
-        tabBar = Material(
-          color: _colorScheme.surface,
-          child: tabBar,
-        );
+        tabBar = Obx(() {
+          final hasBg = StarThemeUtils.hasBackdrop;
+          return Material(
+            color: hasBg
+                ? _colorScheme.surface.withValues(alpha: 0.65)
+                : _colorScheme.surface,
+            child: tabBar,
+          );
+        });
       }
     } else {
       tabBar = const SizedBox(height: 6);

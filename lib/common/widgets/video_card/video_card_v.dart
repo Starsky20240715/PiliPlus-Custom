@@ -15,6 +15,8 @@ import 'package:PiliPlus/utils/extension/dimension_ext.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
+import 'package:get/get.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,42 +87,49 @@ class VideoCardV extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Card(
-          child: InkWell(
-            onTap: onPushDetail,
-            onLongPress: onLongPress,
-            onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            borderRadius: const .all(.circular(12)),
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: Style.aspectRatio,
-                      child: NetworkImgLayer.adaptive(
-                        src: videoItem.cover,
-                        borderRadius: const .vertical(top: .circular(12)),
-                      ),
-                    ),
-                    if (videoItem.duration > 0)
-                      PBadge(
-                        bottom: 6,
-                        right: 7,
-                        size: .small,
-                        type: .gray,
-                        text: DurationUtils.formatDuration(
-                          videoItem.duration,
+        Obx(() {
+          final hasBg = StarThemeUtils.hasBackdrop;
+          final scheme = ColorScheme.of(context);
+          return Card(
+            color: hasBg ? StarThemeUtils.cardColor(scheme) : null,
+            shape: hasBg ? StarThemeUtils.cardShape(scheme) : null,
+            elevation: hasBg ? 0 : null,
+            child: InkWell(
+              onTap: onPushDetail,
+              onLongPress: onLongPress,
+              onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+              borderRadius: const .all(.circular(12)),
+              child: Column(
+                crossAxisAlignment: .start,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: Style.aspectRatio,
+                        child: NetworkImgLayer.adaptive(
+                          src: videoItem.cover,
+                          borderRadius: const .vertical(top: .circular(12)),
                         ),
                       ),
-                  ],
-                ),
-                content(context),
-              ],
+                      if (videoItem.duration > 0)
+                        PBadge(
+                          bottom: 6,
+                          right: 7,
+                          size: .small,
+                          type: .gray,
+                          text: DurationUtils.formatDuration(
+                            videoItem.duration,
+                          ),
+                        ),
+                    ],
+                  ),
+                  content(context),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        }),
         if (videoItem.goto == 'av')
           Positioned(
             right: -5,

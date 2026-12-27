@@ -14,7 +14,6 @@ import 'package:PiliPlus/pages/search/controller.dart';
 import 'package:PiliPlus/pages/search/widgets/hot_keyword.dart';
 import 'package:PiliPlus/pages/search/widgets/search_text.dart';
 import 'package:PiliPlus/utils/em.dart' show Em;
-import 'package:PiliPlus/utils/ios/liquid_glass.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/utils.dart';
@@ -64,8 +63,8 @@ class _SearchPageState extends State<SearchPage> {
             slivers: [
               if (_searchController.searchSuggestion) _buildSearchSuggest(),
               if (isPortrait) ...[
-                ?trending,
                 _buildHistory,
+                ?trending,
                 ?rcmd,
               ] else if (trending != null || rcmd != null)
                 SliverCrossAxisGroup(
@@ -115,45 +114,39 @@ class _SearchPageState extends State<SearchPage> {
       ),
       const SizedBox(width: 10),
     ],
-    title: IOSLiquidGlassSurface.enabled
-        ? SizedBox(
-            height: 38,
-            child: IOSLiquidGlassSurface(
-              isCapsule: true,
-              interactive: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Center(
-                  child: TextField(
-                    autofocus: true,
-                    focusNode: _searchController.searchFocusNode,
-                    controller: _searchController.controller,
-                    textInputAction: TextInputAction.search,
-                    onChanged: _searchController.onChange,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      hintText: _searchController.hintText ?? '搜索',
-                      border: InputBorder.none,
-                    ),
-                    onSubmitted: (value) => _searchController.submit(),
-                  ),
-                ),
+    title: SizedBox(
+      height: 38,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.62,
+          ),
+          borderRadius: const BorderRadius.all(Radius.circular(19)),
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
+            width: 0.6,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Center(
+            child: TextField(
+              autofocus: true,
+              focusNode: _searchController.searchFocusNode,
+              controller: _searchController.controller,
+              textInputAction: TextInputAction.search,
+              onChanged: _searchController.onChange,
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                hintText: _searchController.hintText ?? '搜索',
+                border: InputBorder.none,
               ),
+              onSubmitted: (value) => _searchController.submit(),
             ),
-          )
-        : TextField(
-            autofocus: true,
-            focusNode: _searchController.searchFocusNode,
-            controller: _searchController.controller,
-      textInputAction: TextInputAction.search,
-      onChanged: _searchController.onChange,
-      decoration: InputDecoration(
-        visualDensity: .standard,
-        hintText: _searchController.hintText ?? '搜索',
-        border: InputBorder.none,
+          ),
+        ),
       ),
-      onSubmitted: (value) => _searchController.submit(),
     ),
   );
 

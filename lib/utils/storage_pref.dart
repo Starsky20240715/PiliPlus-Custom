@@ -38,6 +38,7 @@ import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/login_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/utils.dart';
@@ -1177,4 +1178,30 @@ abstract final class Pref {
 
   static bool get autoWearMedal =>
       _setting.get(SettingBoxKey.autoWearMedal, defaultValue: false);
+
+  static StarBackdropMode get starBackdropMode {
+    final idx = _setting.get(SettingBoxKey.starBackdropMode, defaultValue: 0);
+    if (idx is int && idx >= 0 && idx < StarBackdropMode.values.length) {
+      return StarBackdropMode.values[idx];
+    }
+    return StarBackdropMode.observatory;
+  }
+
+  static double get starBackdropVeil =>
+      (_setting.get(SettingBoxKey.starBackdropVeil, defaultValue: 0.18) as num)
+          .toDouble()
+          .clamp(0.0, 0.65);
+
+  static LiveAutoLikeMode get liveAutoLikeMode {
+    final idx = _setting.get(SettingBoxKey.liveAutoLikeMode, defaultValue: 1);
+    if (idx is int && idx >= 0 && idx < LiveAutoLikeMode.values.length) {
+      return LiveAutoLikeMode.values[idx];
+    }
+    return LiveAutoLikeMode.unlitMedal;
+  }
+
+  static int get liveAutoLikeCount =>
+      (_setting.get(SettingBoxKey.liveAutoLikeCount, defaultValue: 50) as num)
+          .toInt()
+          .clamp(10, 100);
 }

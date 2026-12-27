@@ -2,6 +2,7 @@ part of 'package:PiliPlus/pages/live_room/controller.dart';
 
 mixin _LiveMedalMixin on GetxController, _LiveDataMixin {
   late bool hasMedal = false;
+  UinfoMedal? roomLookupMedal;
   late final medal = Rxn<UinfoMedal>();
   late final FansMedalController medalController;
 
@@ -22,6 +23,7 @@ mixin _LiveMedalMixin on GetxController, _LiveDataMixin {
 
   void _handleMedalInfo(Medal response, {bool isInit = false}) {
     hasMedal = response.hasMedal;
+    roomLookupMedal = response.lookupV2;
     final currShow = response.currShow;
 
     // autoWearMedal

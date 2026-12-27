@@ -168,7 +168,9 @@ abstract final class SettingBoxKey {
       blockReplyAtCount = 'blockReplyAtCount',
       filterIntro = 'filterIntro',
       showRefreshFAB = 'showRefreshFAB',
-      autoWearMedal = 'autoWearMedal';
+      autoWearMedal = 'autoWearMedal',
+      liveAutoLikeMode = 'liveAutoLikeMode',
+      liveAutoLikeCount = 'liveAutoLikeCount';
 
   static const String superChatType = 'superChatType',
       enableFullScreenSC = 'enableFullScreenSC',
@@ -261,7 +263,9 @@ abstract final class SettingBoxKey {
       appFont = 'appFont',
       foldDepth = 'foldDepth',
       rcmdRefreshCount = 'rcmdRefreshCount',
-      enableLiquidGlass = 'enableLiquidGlass';
+      enableLiquidGlass = 'enableLiquidGlass',
+      starBackdropMode = 'starBackdropMode',
+      starBackdropVeil = 'starBackdropVeil';
 }
 
 abstract final class LocalCacheKey {
@@ -270,7 +274,8 @@ abstract final class LocalCacheKey {
       notInterestedUps = 'notInterestedUps',
       danmakuFilterRules = 'danmakuFilterRules',
       mixinKey = 'mixinKey',
-      timeStamp = 'timeStamp';
+      timeStamp = 'timeStamp',
+      liveAutoLikeLog = 'liveAutoLikeLog';
 }
 
 abstract final class VideoBoxKey {
