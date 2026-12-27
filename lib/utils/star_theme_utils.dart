@@ -37,6 +37,55 @@ enum StarBackdropMode implements EnumWithLabel {
   const StarBackdropMode(this.label);
 }
 
+/// 媒体三阶纯双色调滤镜作用角色（用于独立开关精准分流）
+enum StarMediaRole {
+  /// 视频/直播/番剧等封面缩略图
+  cover,
+
+  /// UP 主与个人头像
+  avatar,
+
+  /// 动态九宫格图文配图
+  dynPic,
+
+  /// 不应用滤镜（表情包、挂件、大图保存预览等）
+  none,
+}
+
+/// 三阶高反差纯双色调参数定义
+final class _DuotoneSpec {
+  const _DuotoneSpec({
+    required this.midR,
+    required this.midG,
+    required this.midB,
+    required this.liftR,
+    required this.liftG,
+    required this.liftB,
+    required this.gainR,
+    required this.gainG,
+    required this.gainB,
+    required this.bias,
+  });
+
+  final double midR, midG, midB;
+  final double liftR, liftG, liftB;
+  final double gainR, gainG, gainB;
+  final double bias;
+}
+
+/// 缓存好的三层原生 GPU ColorFilter 组合（120Hz 滑动零分配）
+final class _MediaFilterBundle {
+  const _MediaFilterBundle({
+    required this.gray,
+    required this.overlay,
+    required this.tone,
+  });
+
+  final ColorFilter gray;
+  final ColorFilter? overlay;
+  final ColorFilter tone;
+}
+
 /// 直播间自动点赞点亮模式
 enum LiveAutoLikeMode implements EnumWithLabel {
   off('关闭'),
@@ -63,6 +112,265 @@ abstract final class StarThemeUtils {
   static final RxDouble veilStrength = Pref.starBackdropVeil.obs;
 
   static final RxInt customImageRev = 0.obs;
+
+  /// 媒体滤镜独立开关与双参数（默认：封面开 / 头像开 / 动态配图关，对比度 1.35，主色浓度 45%）
+  static bool filterCover = Pref.starFilterCover;
+  static bool filterAvatar = Pref.starFilterAvatar;
+  static bool filterDynPic = Pref.starFilterDynPic;
+  static double filterContrast = Pref.starFilterContrast;
+  static double filterChroma = Pref.starFilterChroma;
+
+  /// 轻量修订号：任意滤镜开关/滑块/主题变更时自增，O(1) 触发屏幕内所有 NetworkImgLayer 即时热刷新
+  static final ValueNotifier<int> mediaFilterRev = ValueNotifier<int>(0);
+  static final Map<int, _MediaFilterBundle> _filterCache = {};
+
+  static void notifyMediaFilterChanged() {
+    mediaFilterRev.value++;
+  }
+
+  static Future<void> setFilterCover(bool enabled) async {
+    filterCover = enabled;
+    await GStorage.setting.put(SettingBoxKey.starFilterCover, enabled);
+    notifyMediaFilterChanged();
+  }
+
+  static Future<void> setFilterAvatar(bool enabled) async {
+    filterAvatar = enabled;
+    await GStorage.setting.put(SettingBoxKey.starFilterAvatar, enabled);
+    notifyMediaFilterChanged();
+  }
+
+  static Future<void> setFilterDynPic(bool enabled) async {
+    filterDynPic = enabled;
+    await GStorage.setting.put(SettingBoxKey.starFilterDynPic, enabled);
+    notifyMediaFilterChanged();
+  }
+
+  static Future<void> setFilterContrast(double value) async {
+    final clamped = value.clamp(1.05, 1.55);
+    filterContrast = clamped;
+    await GStorage.setting.put(SettingBoxKey.starFilterContrast, clamped);
+    notifyMediaFilterChanged();
+  }
+
+  static Future<void> setFilterChroma(double value) async {
+    final clamped = value.clamp(0.0, 1.0);
+    filterChroma = clamped;
+    await GStorage.setting.put(SettingBoxKey.starFilterChroma, clamped);
+    notifyMediaFilterChanged();
+  }
+
+  static bool shouldFilterRole(StarMediaRole role) {
+    switch (role) {
+      case StarMediaRole.cover:
+        return filterCover;
+      case StarMediaRole.avatar:
+        return filterAvatar;
+      case StarMediaRole.dynPic:
+        return filterDynPic;
+      case StarMediaRole.none:
+        return false;
+    }
+  }
+
+  static _DuotoneSpec _duotoneSpec(StarColorPreset preset, bool isDark) {
+    switch (preset) {
+      case StarColorPreset.oceanMilk:
+        return isDark
+            ? const _DuotoneSpec(
+                midR: 0.14,
+                midG: 0.35,
+                midB: 0.88,
+                liftR: 0.012,
+                liftG: 0.038,
+                liftB: 0.145,
+                gainR: 0.89,
+                gainG: 0.92,
+                gainB: 0.98,
+                bias: -0.02,
+              )
+            : const _DuotoneSpec(
+                midR: 0.07,
+                midG: 0.22,
+                midB: 0.76,
+                liftR: 0.015,
+                liftG: 0.045,
+                liftB: 0.165,
+                gainR: 0.985,
+                gainG: 0.955,
+                gainB: 0.900,
+                bias: -0.02,
+              );
+      case StarColorPreset.beigeBurgundy:
+        return isDark
+            ? const _DuotoneSpec(
+                midR: 0.68,
+                midG: 0.10,
+                midB: 0.24,
+                liftR: 0.085,
+                liftG: 0.010,
+                liftB: 0.028,
+                gainR: 0.93,
+                gainG: 0.87,
+                gainB: 0.83,
+                bias: -0.02,
+              )
+            : const _DuotoneSpec(
+                midR: 0.58,
+                midG: 0.04,
+                midB: 0.16,
+                liftR: 0.115,
+                liftG: 0.010,
+                liftB: 0.032,
+                gainR: 0.985,
+                gainG: 0.945,
+                gainB: 0.885,
+                bias: -0.02,
+              );
+      case StarColorPreset.pomegranatePeach:
+        return isDark
+            ? const _DuotoneSpec(
+                midR: 0.88,
+                midG: 0.18,
+                midB: 0.35,
+                liftR: 0.095,
+                liftG: 0.012,
+                liftB: 0.036,
+                gainR: 0.95,
+                gainG: 0.85,
+                gainB: 0.89,
+                bias: -0.02,
+              )
+            : const _DuotoneSpec(
+                midR: 0.86,
+                midG: 0.14,
+                midB: 0.30,
+                liftR: 0.140,
+                liftG: 0.012,
+                liftB: 0.042,
+                gainR: 0.995,
+                gainG: 0.935,
+                gainB: 0.948,
+                bias: -0.01,
+              );
+      case StarColorPreset.charcoalPink:
+        return isDark
+            ? const _DuotoneSpec(
+                midR: 0.88,
+                midG: 0.22,
+                midB: 0.50,
+                liftR: 0.032,
+                liftG: 0.024,
+                liftB: 0.045,
+                gainR: 0.980,
+                gainG: 0.855,
+                gainB: 0.915,
+                bias: -0.02,
+              )
+            : const _DuotoneSpec(
+                midR: 0.84,
+                midG: 0.18,
+                midB: 0.45,
+                liftR: 0.050,
+                liftG: 0.020,
+                liftB: 0.042,
+                gainR: 0.990,
+                gainG: 0.930,
+                gainB: 0.955,
+                bias: -0.01,
+              );
+      case StarColorPreset.custom:
+        return const _DuotoneSpec(
+          midR: 0.5,
+          midG: 0.5,
+          midB: 0.5,
+          liftR: 0.02,
+          liftG: 0.02,
+          liftB: 0.02,
+          gainR: 0.97,
+          gainG: 0.97,
+          gainB: 0.97,
+          bias: -0.02,
+        );
+    }
+  }
+
+  static _MediaFilterBundle _getFilterBundle(bool isDark) {
+    final preset = colorPreset.value;
+    final contrast = filterContrast;
+    final chroma = preset == StarColorPreset.custom ? 0.0 : filterChroma;
+    final key = Object.hash(
+      preset,
+      isDark,
+      (contrast * 100).round(),
+      (chroma * 100).round(),
+    );
+    return _filterCache.putIfAbsent(key, () {
+      final spec = _duotoneSpec(preset, isDark);
+      double lerpC(double base, double target) => base + (target - base) * chroma;
+
+      // Pass 1: 高反差银盐纯灰度矩阵
+      final c = contrast;
+      final grayOff = (0.5 * (1.0 - c) + spec.bias) * 255.0;
+      final grayFilter = ColorFilter.matrix(<double>[
+        c * 0.2126, c * 0.7152, c * 0.0722, 0, grayOff,
+        c * 0.2126, c * 0.7152, c * 0.0722, 0, grayOff,
+        c * 0.2126, c * 0.7152, c * 0.0722, 0, grayOff,
+        0, 0, 0, 1, 0,
+      ]);
+
+      // Pass 2: 浓郁中调 Overlay 着色（chroma 极低时跳过以减少一次 GPU pass）
+      ColorFilter? overlayFilter;
+      if (chroma > 0.005) {
+        final midR = (lerpC(0.5, spec.midR).clamp(0.0, 1.0) * 255).round();
+        final midG = (lerpC(0.5, spec.midG).clamp(0.0, 1.0) * 255).round();
+        final midB = (lerpC(0.5, spec.midB).clamp(0.0, 1.0) * 255).round();
+        overlayFilter = ColorFilter.mode(
+          Color.fromARGB(255, midR, midG, midB),
+          BlendMode.overlay,
+        );
+      }
+
+      // Pass 3: 暗极墨色与高光纸白定标矩阵
+      final liftR = lerpC(0.02, spec.liftR);
+      final liftG = lerpC(0.02, spec.liftG);
+      final liftB = lerpC(0.02, spec.liftB);
+      final gainR = lerpC(0.97, spec.gainR);
+      final gainG = lerpC(0.97, spec.gainG);
+      final gainB = lerpC(0.97, spec.gainB);
+      final toneFilter = ColorFilter.matrix(<double>[
+        gainR - liftR, 0, 0, 0, liftR * 255.0,
+        0, gainG - liftG, 0, 0, liftG * 255.0,
+        0, 0, gainB - liftB, 0, liftB * 255.0,
+        0, 0, 0, 1, 0,
+      ]);
+
+      return _MediaFilterBundle(
+        gray: grayFilter,
+        overlay: overlayFilter,
+        tone: toneFilter,
+      );
+    });
+  }
+
+  /// 为指定角色的网络图片套用三阶高反差纯双色调 GPU 滤镜（未开启对应开关时零额外开销直出原图）
+  static Widget wrapMediaFilter(
+    BuildContext context, {
+    required StarMediaRole role,
+    required Widget child,
+  }) {
+    if (role == StarMediaRole.none) return child;
+    StarMediaFilterScope.watch(context);
+    if (!shouldFilterRole(role)) return child;
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bundle = _getFilterBundle(isDark);
+    Widget result = ColorFiltered(colorFilter: bundle.gray, child: child);
+    if (bundle.overlay != null) {
+      result = ColorFiltered(colorFilter: bundle.overlay!, child: result);
+    }
+    return ColorFiltered(colorFilter: bundle.tone, child: result);
+  }
 
   static bool get hasColorPreset =>
       colorPreset.value != StarColorPreset.custom;
@@ -97,6 +405,7 @@ abstract final class StarThemeUtils {
         StarBackdropMode.off.index,
       );
     }
+    notifyMediaFilterChanged();
   }
 
   static Future<void> setBackdropMode(StarBackdropMode mode) async {
@@ -359,6 +668,19 @@ abstract final class StarThemeUtils {
         width: 0.7,
       ),
     );
+  }
+}
+
+/// 轻量 InheritedNotifier 作用域：将媒体滤镜开关与滑块变更实时广播到全屏可见的 NetworkImgLayer
+class StarMediaFilterScope extends InheritedNotifier<ValueNotifier<int>> {
+  const StarMediaFilterScope({
+    super.key,
+    required super.notifier,
+    required super.child,
+  });
+
+  static void watch(BuildContext context) {
+    context.dependOnInheritedWidgetOfExactType<StarMediaFilterScope>();
   }
 }
 

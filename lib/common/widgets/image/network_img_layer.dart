@@ -3,6 +3,7 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/models/common/image_type.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,7 @@ class NetworkImgLayer extends StatelessWidget {
     this.fit = .cover,
     this.alignment = .center,
     this.isCacheWidth = true,
+    this.mediaRole,
   });
 
   const NetworkImgLayer.adaptive({
@@ -34,6 +36,7 @@ class NetworkImgLayer extends StatelessWidget {
     this.fit = .cover,
     this.alignment = .center,
     this.isCacheWidth = true,
+    this.mediaRole,
   }) : width = null,
        height = null;
 
@@ -48,6 +51,7 @@ class NetworkImgLayer extends StatelessWidget {
   final BoxFit fit;
   final Alignment alignment;
   final bool isCacheWidth;
+  final StarMediaRole? mediaRole;
 
   static Color? reduceLuxColor = Pref.reduceLuxColor;
   static bool reduce = false;
@@ -57,7 +61,18 @@ class NetworkImgLayer extends StatelessWidget {
     final isEmote = type == .emote;
     final isAvatar = type == .avatar;
     if (src?.isNotEmpty == true) {
-      Widget child = _buildImage(context, isEmote: isEmote, isAvatar: isAvatar);
+      final resolvedRole =
+          mediaRole ??
+          (isEmote
+              ? StarMediaRole.none
+              : isAvatar
+              ? StarMediaRole.avatar
+              : StarMediaRole.cover);
+      Widget child = StarThemeUtils.wrapMediaFilter(
+        context,
+        role: resolvedRole,
+        child: _buildImage(context, isEmote: isEmote, isAvatar: isAvatar),
+      );
       if (isEmote) {
         return child;
       } else if (isAvatar) {

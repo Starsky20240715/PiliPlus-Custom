@@ -30,6 +30,7 @@ import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:get/get_core/src/get_main.dart';
@@ -258,6 +259,7 @@ class ImageGridView extends StatelessWidget {
                   borderRadius: borderRadius,
                   alignment: item.isLongPic ? .topCenter : .center,
                   isCacheWidth: item.width <= item.height,
+                  mediaRole: StarMediaRole.dynPic,
                   placeHolder: () => placeHolder,
                 ),
                 if (item.isLivePhoto)

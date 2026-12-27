@@ -168,6 +168,85 @@ List<SettingsModel> get styleSettings => [
       setState();
     },
   ),
+  SwitchModel(
+    title: '视频封面双色调单色滤镜',
+    subtitle: '将首页、热门、收藏与动态视频封面统一映射为当前主题双色调（播放画面保持原色）',
+    leading: const Icon(Icons.filter_b_and_w_outlined),
+    setKey: SettingBoxKey.starFilterCover,
+    defaultVal: true,
+    onChanged: (value) {
+      StarThemeUtils.filterCover = value;
+      StarThemeUtils.notifyMediaFilterChanged();
+    },
+  ),
+  SwitchModel(
+    title: 'UP 主头像双色调单色滤镜',
+    subtitle: '将动态 UP 栏与全站头像同步映射为当前主题双色调，消除杂色割裂感',
+    leading: const Icon(Icons.account_circle_outlined),
+    setKey: SettingBoxKey.starFilterAvatar,
+    defaultVal: true,
+    onChanged: (value) {
+      StarThemeUtils.filterAvatar = value;
+      StarThemeUtils.notifyMediaFilterChanged();
+    },
+  ),
+  SwitchModel(
+    title: '动态九宫格配图双色调滤镜',
+    subtitle: '控制动态图文九宫格是否同步套用双色调（点开大图始终保持 100% 原色）',
+    leading: const Icon(Icons.grid_view_outlined),
+    setKey: SettingBoxKey.starFilterDynPic,
+    defaultVal: false,
+    onChanged: (value) {
+      StarThemeUtils.filterDynPic = value;
+      StarThemeUtils.notifyMediaFilterChanged();
+    },
+  ),
+  NormalModel(
+    title: '双色调明暗对比度',
+    getSubtitle: () =>
+        '当前：${StarThemeUtils.filterContrast.toStringAsFixed(2)}（默认 1.35，越高明暗反差越通透利落）',
+    leading: const Icon(Icons.contrast_outlined),
+    onTap: (context, setState) async {
+      final result = await showDialog<double>(
+        context: context,
+        builder: (context) => SliderDialog(
+          value: StarThemeUtils.filterContrast,
+          title: const Text('双色调明暗对比度'),
+          min: 1.05,
+          max: 1.55,
+          divisions: 50,
+          precise: 2,
+        ),
+      );
+      if (result != null) {
+        await StarThemeUtils.setFilterContrast(result);
+        setState();
+      }
+    },
+  ),
+  NormalModel(
+    title: '双色调主色浓度',
+    getSubtitle: () =>
+        '当前：${(StarThemeUtils.filterChroma * 100).round()}%（默认 45%；0% 为纯黑白银盐，越高主色越浓郁）',
+    leading: const Icon(Icons.tonality_outlined),
+    onTap: (context, setState) async {
+      final result = await showDialog<double>(
+        context: context,
+        builder: (context) => SliderDialog(
+          value: StarThemeUtils.filterChroma,
+          title: const Text('双色调主色浓度'),
+          min: 0.0,
+          max: 1.0,
+          divisions: 20,
+          precise: 2,
+        ),
+      );
+      if (result != null) {
+        await StarThemeUtils.setFilterChroma(result);
+        setState();
+      }
+    },
+  ),
   PopupModel<StarBackdropMode>(
     title: '主屏背景图模式（可选）',
     leading: const Icon(Icons.wallpaper_outlined),

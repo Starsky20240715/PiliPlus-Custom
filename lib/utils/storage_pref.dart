@@ -1203,6 +1203,26 @@ abstract final class Pref {
           .toDouble()
           .clamp(0.0, 0.65);
 
+  static bool get starFilterCover =>
+      _setting.get(SettingBoxKey.starFilterCover, defaultValue: true);
+
+  static bool get starFilterAvatar =>
+      _setting.get(SettingBoxKey.starFilterAvatar, defaultValue: true);
+
+  static bool get starFilterDynPic =>
+      _setting.get(SettingBoxKey.starFilterDynPic, defaultValue: false);
+
+  static double get starFilterContrast =>
+      (_setting.get(SettingBoxKey.starFilterContrast, defaultValue: 1.35)
+              as num)
+          .toDouble()
+          .clamp(1.05, 1.55);
+
+  static double get starFilterChroma =>
+      (_setting.get(SettingBoxKey.starFilterChroma, defaultValue: 0.45) as num)
+          .toDouble()
+          .clamp(0.0, 1.0);
+
   static LiveAutoLikeMode get liveAutoLikeMode {
     final idx = _setting.get(SettingBoxKey.liveAutoLikeMode, defaultValue: 1);
     if (idx is int && idx >= 0 && idx < LiveAutoLikeMode.values.length) {

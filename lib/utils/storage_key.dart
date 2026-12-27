@@ -266,7 +266,12 @@ abstract final class SettingBoxKey {
       enableLiquidGlass = 'enableLiquidGlass',
       starColorPreset = 'starColorPreset',
       starBackdropMode = 'starBackdropMode',
-      starBackdropVeil = 'starBackdropVeil';
+      starBackdropVeil = 'starBackdropVeil',
+      starFilterCover = 'starFilterCover',
+      starFilterAvatar = 'starFilterAvatar',
+      starFilterDynPic = 'starFilterDynPic',
+      starFilterContrast = 'starFilterContrast',
+      starFilterChroma = 'starFilterChroma';
 }
 
 abstract final class LocalCacheKey {

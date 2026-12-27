@@ -8,6 +8,7 @@ import 'package:PiliPlus/http/user.dart';
 import 'package:PiliPlus/pages/common/publish/publish_route.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox, BoxHitTestResult;
 import 'package:get/get_core/src/get_main.dart';
@@ -66,6 +67,7 @@ void imageSaveDialog({
                 child: NetworkImgLayer.adaptive(
                   src: cover,
                   quality: 100,
+                  mediaRole: StarMediaRole.none,
                   borderRadius: const .vertical(top: Style.imgRadius),
                 ),
               ),

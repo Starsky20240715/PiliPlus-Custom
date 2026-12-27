@@ -373,7 +373,10 @@ class MyApp extends StatelessWidget {
       );
     }
     tmpPadding = null;
-    return child;
+    return StarMediaFilterScope(
+      notifier: StarThemeUtils.mediaFilterRev,
+      child: child,
+    );
   }
 
   /// from [DynamicColorBuilderState.initPlatformState]
