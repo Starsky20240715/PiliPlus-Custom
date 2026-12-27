@@ -264,6 +264,7 @@ abstract final class SettingBoxKey {
       foldDepth = 'foldDepth',
       rcmdRefreshCount = 'rcmdRefreshCount',
       enableLiquidGlass = 'enableLiquidGlass',
+      starColorPreset = 'starColorPreset',
       starBackdropMode = 'starBackdropMode',
       starBackdropVeil = 'starBackdropVeil';
 }

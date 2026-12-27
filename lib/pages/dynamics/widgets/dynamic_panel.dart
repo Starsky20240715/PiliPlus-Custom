@@ -9,6 +9,7 @@ import 'package:PiliPlus/pages/dynamics/widgets/interaction.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DynamicPanel extends StatelessWidget {
@@ -123,6 +124,25 @@ class DynamicPanel extends StatelessWidget {
     );
     if (isSave || (isDetail && !isDetailPortraitW)) {
       return child;
+    }
+    if (!isDetail && StarThemeUtils.hasColorPreset) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerLow,
+            borderRadius: const BorderRadius.all(Radius.circular(14)),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant,
+              width: 0.7,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.all(Radius.circular(14)),
+            child: child,
+          ),
+        ),
+      );
     }
     return DecoratedBox(
       decoration: BoxDecoration(

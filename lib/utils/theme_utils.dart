@@ -1,6 +1,7 @@
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/font_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
 import 'package:flutter/foundation.dart' show PlatformDispatcher;
@@ -74,9 +75,13 @@ abstract final class ThemeUtils {
       );
     }
 
+    final bool useStarPreset = Pref.starColorPreset != StarColorPreset.custom;
+
     final theme = ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      scaffoldBackgroundColor: useStarPreset ? colorScheme.surface : null,
+      dividerColor: useStarPreset ? colorScheme.outlineVariant : null,
       fontFamily: fontFamily,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
@@ -111,12 +116,27 @@ abstract final class ThemeUtils {
       popupMenuTheme: PopupMenuThemeData(
         surfaceTintColor: isDark ? colorScheme.surfaceContainerHighest : null,
       ),
-      cardTheme: CardThemeData(
-        elevation: 1,
-        margin: EdgeInsets.zero,
-        shadowColor: Colors.transparent,
-        surfaceTintColor: isDark ? colorScheme.onSurfaceVariant : null,
-      ),
+      cardTheme: useStarPreset
+          ? CardThemeData(
+              color: colorScheme.surfaceContainerLow,
+              elevation: 0,
+              margin: EdgeInsets.zero,
+              shadowColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: const BorderRadius.all(Radius.circular(12)),
+                side: BorderSide(
+                  color: colorScheme.outlineVariant,
+                  width: 0.7,
+                ),
+              ),
+            )
+          : CardThemeData(
+              elevation: 1,
+              margin: EdgeInsets.zero,
+              shadowColor: Colors.transparent,
+              surfaceTintColor: isDark ? colorScheme.onSurfaceVariant : null,
+            ),
       progressIndicatorTheme: isDark
           ? ProgressIndicatorThemeData(
               // ignore: deprecated_member_use

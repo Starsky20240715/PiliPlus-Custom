@@ -157,8 +157,19 @@ List<SettingsModel> get styleSettings => [
       defaultVal: true,
       needReboot: true,
     ),
+  PopupModel<StarColorPreset>(
+    title: '高定纯色撞色主题',
+    leading: const Icon(Icons.palette_outlined),
+    value: () => StarThemeUtils.colorPreset.value,
+    items: StarColorPreset.values,
+    onSelected: (value, setState) async {
+      await StarThemeUtils.setColorPreset(value);
+      Get.updateMyAppTheme();
+      setState();
+    },
+  ),
   PopupModel<StarBackdropMode>(
-    title: '个性装扮 · 主屏主题背景',
+    title: '主屏背景图模式（可选）',
     leading: const Icon(Icons.wallpaper_outlined),
     value: () => StarThemeUtils.backdropMode.value,
     items: StarBackdropMode.values,

@@ -1179,12 +1179,23 @@ abstract final class Pref {
   static bool get autoWearMedal =>
       _setting.get(SettingBoxKey.autoWearMedal, defaultValue: false);
 
+  static StarColorPreset get starColorPreset {
+    final idx = _setting.get(SettingBoxKey.starColorPreset, defaultValue: 0);
+    if (idx is int && idx >= 0 && idx < StarColorPreset.values.length) {
+      return StarColorPreset.values[idx];
+    }
+    return StarColorPreset.charcoalPink;
+  }
+
   static StarBackdropMode get starBackdropMode {
-    final idx = _setting.get(SettingBoxKey.starBackdropMode, defaultValue: 0);
+    final idx = _setting.get(
+      SettingBoxKey.starBackdropMode,
+      defaultValue: StarBackdropMode.off.index,
+    );
     if (idx is int && idx >= 0 && idx < StarBackdropMode.values.length) {
       return StarBackdropMode.values[idx];
     }
-    return StarBackdropMode.observatory;
+    return StarBackdropMode.off;
   }
 
   static double get starBackdropVeil =>

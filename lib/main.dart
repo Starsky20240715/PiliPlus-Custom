@@ -29,6 +29,7 @@ import 'package:PiliPlus/utils/max_screen_size.dart';
 import 'package:PiliPlus/utils/path_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
+import 'package:PiliPlus/utils/star_theme_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -261,13 +262,28 @@ class MyApp extends StatelessWidget {
   static ColorScheme? _light, _dark;
 
   static (ThemeData, ThemeData) getAllTheme() {
-    final dynamicColor = _light != null && _dark != null && Pref.dynamicColor;
+    final preset = Pref.starColorPreset;
+    final presetLight = StarThemeUtils.buildColorScheme(
+      preset,
+      Brightness.light,
+    );
+    final presetDark = StarThemeUtils.buildColorScheme(
+      preset,
+      Brightness.dark,
+    );
 
+    final bool dynamicColor;
     final ColorScheme lightScheme, darkScheme;
-    if (dynamicColor) {
+    if (presetLight != null && presetDark != null) {
+      dynamicColor = false;
+      lightScheme = presetLight;
+      darkScheme = presetDark;
+    } else if (_light != null && _dark != null && Pref.dynamicColor) {
+      dynamicColor = true;
       lightScheme = _light!;
       darkScheme = _dark!;
     } else {
+      dynamicColor = false;
       final customColor = Pref.customColor;
       final brandColor =
           colorThemeTypes.elementAtOrNull(customColor)?.color ??
